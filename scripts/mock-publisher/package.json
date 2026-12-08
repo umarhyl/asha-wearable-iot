@@ -1,0 +1,17 @@
+{
+  "name": "asha-mock-publisher",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "ASHA ESP32-C3 MQTT simulator for parallel dashboard & alert testing",
+  "scripts": {
+    "start": "node index.js",
+    "demo": "node index.js --mode=demo",
+    "escalation": "node index.js --mode=escalation",
+    "interactive": "node index.js --mode=interactive",
+    "test": "node --test index.test.js"
+  },
+  "dependencies": {
+    "mqtt": "^5.10.1"
+  }
+}

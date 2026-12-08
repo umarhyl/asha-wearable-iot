@@ -1,0 +1,72 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-canvas: #f7f7f5;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f1f1ed;
+  --border-hairline: #e4e4de;
+  --border-strong: #cfcfc7;
+  --ink-primary: #141413;
+  --ink-secondary: #575752;
+  --ink-muted: #76766f;
+  --accent-signal: #d9531e;
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+}
+
+.font-mono-num {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.swiss-panel {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+}
+
+.swiss-well {
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+}
+
+/* Custom minimalist range input */
+input[type="range"].swiss-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  background: #d6d6cf;
+  border-radius: 2px;
+}
+
+input[type="range"].swiss-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 2px;
+  background: #141413;
+  border: 1px solid #141413;
+  cursor: pointer;
+}
+
+input[type="range"].swiss-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 2px;
+  background: #141413;
+  border: 1px solid #141413;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

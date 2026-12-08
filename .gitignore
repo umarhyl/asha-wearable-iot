@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Next.js
+web/.next/
+web/out/
+web/build/
+web/next-env.d.ts
+web/.env.local
+web/.env.*.local
+
+# Runtime data (generated locally)
+web/data/sessions.json
+
+# PlatformIO / Firmware
+firmware/.pio/
+firmware/.vscode/
+firmware/include/secrets.h
+
+# OS / IDE / Logs
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+*.tsbuildinfo
