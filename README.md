@@ -12,8 +12,18 @@ Catatan: alat ini hanya prototipe pemantau indikator stres dan bantu relaksasi, 
 - `web/` : dashboard Next.js (live monitor MQTT WebSocket, kontrol motor getar, riwayat sesi, alert Telegram/Discord)
 - `scripts/mock-publisher/` : script Node.js untuk simulasi payload MQTT kalau hardware sedang tidak dicolok
 - `hardware/` : desain 3D casing (`.stl`, `.step`, `.glb`, `.scad`, script CAD) dan `PRINT_SETTINGS.md`
-- `docs/` : slide progress dan video simulasi rangkaian
+- `docs/` : tinjauan pustaka dan 52 referensi IEEE (`ASHA_Literature_Review.md`), slide progress, dan video simulasi rangkaian
 - `PROJECT_SPEC.md` : spesifikasi lengkap, RAB, dan skenario pengujian
+
+## Dasar Ilmiah Singkat
+
+Rangkuman lengkap 52 jurnal terverifikasi beserta tabel komparasi *related work* ada di `docs/ASHA_Literature_Review.md`. Inti dasar desain yang diterapkan di kode:
+
+- **HRV `RMSSD` dan kalibrasi 30 detik:** `RMSSD` menjadi indikator utama tonus parasimpatis saat stres akut (Kim et al., 2018; Shaffer & Ginsberg, 2017) dan tetap valid pada jendela rekaman ultra-singkat 10-30 detik (Munoz et al., 2015). Baseline default memakai norma dewasa muda (`76 BPM`, `RMSSD 42 ms`, batas `threshold_rmssd` dijaga di `18-50 ms`).
+- **Sampling `MAX30102` 100 Hz efektif + interpolasi parabolik:** Sensor disetel `400 Hz` internal dengan `4x` hardware averaging agar output FIFO tepat `100 Hz` (`10 ms/sampel`), lalu puncak detak dihitung dengan interpolasi parabolik sub-sampel dan filter artefak IBI >25% untuk menekan galat kuantisasi `RMSSD` (Mejia-Mejia et al., 2020).
+- **Motion Gating (`MPU6050`) dan opsi jari:** Karena `MAX30102` hanya memakai LED merah/IR tanpa LED hijau, artefak gerak di pergelangan lebih tinggi (Maeda et al., 2011); fusi akselerometer 3-sumbu menahan *false alarm* saat berjalan/olahraga (Sevil et al., 2020; Hovsepian et al., 2015).
+- **Intervensi mikro haptik 4-6 (0,1 Hz):** Ekspirasi lebih panjang menaikkan respons vagal segera pasca-sesi (Laborde et al., 2022; Bae et al., 2021) dan panduan getar pergelangan lebih tidak mengganggu dibanding suara/layar saat di kelas (Azevedo et al., 2017; Paredes et al., 2018; Miri et al., 2020). Sesi bawaan 90 detik dirancang sebagai intervensi mikro akut (firmware mendukung hingga 5 menit mengacu RCT Balban et al., 2023).
+- **MQTT over WebSocket + edge-offline:** MQTT jauh lebih rendah latensi dan overhead dibanding HTTP untuk telemetri 1 Hz (Simanjuntak & Surantha, 2022; Jara Ochoa et al., 2023), sementara seluruh DSP, state machine, OLED 20 FPS, dan PWM haptik tetap jalan lokal di ESP32-C3 saat Wi-Fi putus.
 
 ## Pinout Utama (ESP32-C3 Mini OLED 0.42")
 
@@ -74,8 +84,8 @@ Default broker memakai EMQX publik (`broker.emqx.io`, TCP `1883` untuk ESP32 dan
 
 ## Tim
 
-- Umar
-- Dzili
-- Acha
-- Asha
-- Azhari
+- Umar (5027251005)
+- Muhammad Syadzili Abdul Muhyi (5027251030)
+- Nayla Arsha Adyuta (5027251042)
+- Nabila Sharliz Sigit (5027251054)
+- Azhari Rahma Putri (5027251114)

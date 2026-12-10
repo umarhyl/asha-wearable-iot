@@ -16,7 +16,16 @@ class DisplayManager {
       bool wifiConnected,
       bool mqttConnected);
 
- private:
-  bool ready_ = false;
-  uint32_t lastDrawMs_ = 0;
+  private:
+   void pushWaveSample(uint32_t nowMs, bool active);
+   void drawHeartZone(uint32_t beatAgeMs, bool active, SystemState state, uint8_t phaseProgressPct);
+   void drawEcgZone();
+
+   static constexpr uint8_t WAVE_WIDTH = 38;
+   bool ready_ = false;
+   uint32_t lastDrawMs_ = 0;
+   uint32_t seenBeatMs_ = 0;
+   uint32_t animBeatMs_ = 0;
+   uint8_t ecgStep_ = 0;
+   uint8_t waveBuf_[WAVE_WIDTH] = {0};
 };

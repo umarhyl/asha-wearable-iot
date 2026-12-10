@@ -1,13 +1,12 @@
-    # ASHA (Adaptive Stress & Haptic Assistant)
+# ASHA (Adaptive Stress & Haptic Assistant)
 ## Perangkat Wearable Gelang IoT Adaptif Pendeteksi Indikator Stres Berbasis Sensor Fusion (PPG HRV & Motion Gating) dengan Panduan Relaksasi Haptik Resonant Breathing
 
 | Parameter | Detail Informasi |
 | :--- | :--- |
 | **Nama Sistem** | ASHA (*Adaptive Stress & Haptic Assistant*) |
 | **Mata Kuliah** | Internet of Things (Final Project) |
-| **Program Studi** | Teknologi Informasi — Institut Teknologi Sepuluh Nopember (ITS) |
-| **Tim Penyusun** | Umar, Dzili, Acha, Asha, dan Azhari *(lengkapi nama lengkap & NRP sebelum pengumpulan)* |
-| **Durasi Pengerjaan** | **Sprint 2 Minggu (14 Hari)** — Eksekusi Paralel 5 Anggota |
+| **Program Studi** | Teknologi Informasi - Institut Teknologi Sepuluh Nopember (ITS) |
+| **Tim Penyusun** | Umar (5027251005), Muhammad Syadzili Abdul Muhyi (5027251030), Nayla Arsha Adyuta (5027251042), Nabila Sharliz Sigit (5027251054), dan Azhari Rahma Putri (5027251114) |
 | **Kategori** | Wearable IoT / Personal Wellness & Biometric Telemetry |
 | **Platform Utama** | ESP32-C3 Mini (OLED 0.42" Onboard), Sensor Fusion MAX30102 + MPU6050, MQTT over WebSocket, Next.js Full-Stack Dashboard, Casing 3D Print Custom |
 | **Batasan Prototipe** | Perangkat pemantau indikator fisiologis stres akut dan alat bantu relaksasi mandiri berbasis pernapasan ritmis (**bukan** perangkat diagnosis atau terapi medis klinis). |
@@ -17,21 +16,21 @@
 ## 1. Latar Belakang Masalah dan Urgensi
 
 ### 1.1 Permasalahan
-Tekanan akademik, tenggat tugas, ujian, hingga presentasi sering memicu lonjakan stres dan kecemasan akut pada mahasiswa. Studi pada *Journal of Educational Innovation and Public Health* (Oktober 2026) mencatat prevalensi gangguan kecemasan pada mahasiswa di Indonesia melampaui **30% hingga 70%**, jauh lebih tinggi dibandingkan rata-rata populasi umum sebesar **9,8%**. Sementara itu, riset *Jurnal Kesehatan Tambusai* (Juni 2026) terhadap 202 mahasiswa menunjukkan **81,2%** responden mengalami stres akademik tinggi yang berkorelasi erat dengan buruknya kualitas tidur (**78,7%**).
+Tekanan akademik, tenggat tugas, ujian, hingga presentasi sering memicu lonjakan stres dan kecemasan akut pada mahasiswa. Studi primer terindeks PubMed terhadap 532 mahasiswa sarjana di Indonesia oleh Ramadianto et al. (*BMC Psychiatry*, 2022) mencatat **48,1%** responden mengalami gejala kecemasan (**8,1%** kategori sangat berat) dan **22,2%** mengalami gejala depresi. Di Jawa Timur, studi Nurhidayah & Sari (*Jurnal Kesehatan Tambusai*, Desember 2025) pada 89 mahasiswa tingkat akhir menemukan **87,6%** berada pada tingkat stres sedang hingga berat yang berkorelasi signifikan dengan kualitas tidur buruk (**74,1%**, `p = 0,000`). Temuan serupa juga dicatat Fauziah et al. (*Jurnal Kesehatan Tambusai*, Juni 2026) pada 202 mahasiswa, dengan **81,2%** mengalami stres akademik tinggi dan **78,7%** pada kelompok stres tinggi tersebut mengalami kualitas tidur buruk (**75,2%** secara keseluruhan, `p = 0,031`).
 
-Saat stres akut terjadi, sistem saraf simpatik memicu kenaikan detak jantung (BPM) sekaligus penurunan variabilitas detak jantung (*Heart Rate Variability* / HRV). Namun, sebagian besar mahasiswa baru menyadari kondisi tersebut setelah gejala terasa mengganggu konsentrasi atau memicu kelelahan mental.
+Saat stres akut terjadi, sistem saraf simpatik memicu kenaikan detak jantung (BPM) sekaligus menekan aktivitas parasimpatis yang ditandai penurunan variabilitas detak jantung (*Heart Rate Variability* / HRV, khususnya `RMSSD`; Kim et al., 2018). Namun, sebagian besar mahasiswa baru menyadari kondisi tersebut setelah gejala terasa mengganggu konsentrasi atau memicu kelelahan mental.
 
 ### 1.2 Keterbatasan Solusi Saat Ini
-- **Ambang batas BPM statis rentan *false alarm*:** Detak jantung istirahat setiap individu berbeda, dan BPM juga meningkat secara alami saat berjalan cepat atau menaiki tangga. Prototipe yang hanya mengandalkan angka BPM statis sering salah menuduh aktivitas fisik biasa sebagai kondisi stres.
-- **Sensor GSR mahal dan kurang ergonomis untuk harian:** Modul sensor *Galvanic Skin Response* (GSR) siap pakai di pasaran Indonesia berkisar Rp377.500 hingga Rp445.000 dan memerlukan cincin elektroda di jari yang kurang nyaman dipakai terus-menerus di kelas atau saat mengetik.
-- **Bersifat pasif atau sepenuhnya *offline*:** Banyak prototipe *wearable* hanya menampilkan grafik tanpa memberikan intervensi langsung, sementara prototipe haptik sederhana berjalan *offline* tanpa konektivitas IoT, pencatatan riwayat jangka panjang, maupun evaluasi dampak relaksasi.
+- **Ambang batas BPM statis rentan *false alarm*:** Detak jantung istirahat dan HRV setiap individu sangat bervariasi (Can et al., 2019; Mishra et al., 2020), dan BPM juga meningkat alami saat berjalan cepat atau naik tangga. Prototipe dengan ambang BPM statis sering salah menuduh aktivitas fisik biasa sebagai kondisi stres.
+- **Sensor GSR mahal dan kurang ergonomis untuk harian:** Modul sensor *Galvanic Skin Response* (GSR) siap pakai di pasaran Indonesia berkisar Rp377.500 hingga Rp445.000 dan memerlukan elektroda di jari/telapak yang mengganggu aktivitas mengetik; sementara pemasangan EDA di pergelangan memiliki kepadatan kelenjar keringat ekrin yang jauh lebih rendah sehingga sinyalnya lemah (van Dooren et al., 2012; Posada-Quintero & Chon, 2020).
+- **Bersifat pasif atau sepenuhnya *offline*:** Banyak prototipe *wearable* IoT berbasis ESP32 hanya memantau secara pasif ke cloud tanpa intervensi langsung, sementara prototipe haptik sederhana berjalan *offline* tanpa konektivitas IoT, pencatatan riwayat jangka panjang, maupun evaluasi dampak relaksasi.
 
 ### 1.3 Nilai Kebaruan Solusi (ASHA)
-ASHA dirancang sebagai solusi *wearable* IoT tertutup (*closed-loop*) berbiaya terjangkau (< Rp300.000) melalui empat pilar utama:
-1. **Sensor Fusion Murah dan Cerdas (`MAX30102` + `MPU6050`):** Memadukan pembacaan BPM dan HRV (RMSSD) dari sensor optik PPG dengan akselerometer 3-sumbu (*Motion Gating*). Kenaikan BPM saat berjalan atau berolahraga disaring otomatis sehingga hanya lonjakan stres saat kondisi diam/duduk yang memicu intervensi.
-2. **Kalibrasi *Baseline* dan *Adaptive Personal Threshold*:** Sistem mempelajari pola fisiologis tiap pemakai melalui kalibrasi awal 30 detik serta tombol belajar adaptif—setiap kali pengguna menekan tombol saat merasa cemas, perangkat langsung memicu relaksasi sekaligus memperbarui batas personalnya.
-3. **Intervensi Diam-Diam Berbasis Bukti (*Resonant Breathing Haptic* 4-6):** Mengacu pada literatur panduan napas taktil (*tactile breath pacer* / *resonant breathing* sekitar 0,1 Hz atau 6 napas per menit), dua motor getar koin berdenyut lembut (4 detik tarik napas, 6 detik hembus napas) untuk mengaktifkan sistem saraf parasimpatis secara diam-diam di kelas, rapat, maupun ruang publik tanpa harus membuka ponsel.
-4. **Telemetri IoT & Metrik *Recovery Delta*:** Seluruh data BPM, HRV, status aktivitas, dan perubahan nilai fisiologis sebelum vs sesudah sesi relaksasi (*Recovery Delta*) dikirim melalui MQTT ke Web Dashboard sebagai bukti objektif efektivitas intervensi.
+ASHA dirancang sebagai solusi *wearable* IoT tertutup (*closed-loop* / JITAI; Nahum-Shani et al., 2018) berbiaya terjangkau (< Rp300.000) melalui empat pilar utama:
+1. **Sensor Fusion Murah dan Cerdas (`MAX30102` + `MPU6050`):** Memadukan pembacaan BPM dan HRV (`RMSSD`) dari sensor optik PPG dengan akselerometer 3-sumbu (*Motion Gating*; Sevil et al., 2020; Hovsepian et al., 2015). Kenaikan BPM saat berjalan atau berolahraga disaring otomatis sehingga hanya lonjakan stres saat kondisi diam/duduk yang memicu intervensi.
+2. **Kalibrasi *Baseline* 30 Detik dan *Adaptive Personal Threshold*:** Mengacu pada validasi `RMSSD` ultra-singkat 10-30 detik (Munoz et al., 2015) dan norma short-term (Shaffer & Ginsberg, 2017), sistem mempelajari pola fisiologis tiap pemakai melalui kalibrasi awal 30 detik serta tombol belajar adaptif (*user-in-the-loop*; Tazarv et al., 2021, 2023).
+3. **Intervensi Mikro Diam-Diam Berbasis Bukti (*Resonant Breathing Haptic* 4-6):** Mengacu pada literatur pernapasan resonansi ~0,1 Hz / 6 napas per menit dengan ekspirasi lebih panjang (Lehrer & Gevirtz, 2014; Bae et al., 2021; Laborde et al., 2022) dan *vibrotactile breath pacer* (Azevedo et al., 2017; Paredes et al., 2018; Miri et al., 2020), dua motor getar koin berdenyut lembut (4 detik tarik, 6 detik hembus) sebagai intervensi mikro akut ramah kelas selama 1-2 menit (dapat diperpanjang hingga 5 menit mengikuti protokol RCT singkat Balban et al., 2023).
+4. **Telemetri IoT & Metrik *Recovery Delta*:** Seluruh data BPM, HRV, status aktivitas, dan perubahan nilai fisiologis sebelum vs sesudah sesi relaksasi (*Recovery Delta*; Laborde et al., 2017, 2022) dikirim melalui MQTT over WebSocket ke Web Dashboard sebagai bukti objektif efektivitas intervensi.
 
 ---
 
@@ -57,8 +56,8 @@ ASHA dirancang sebagai solusi *wearable* IoT tertutup (*closed-loop*) berbiaya t
 
 Untuk memangkas beban *setup* infrastruktur (tanpa server *backend* terpisah, tanpa Docker, dan tanpa PostgreSQL rumit), sistem mengadopsi arsitektur IoT ramping 3 lapis:
 
-1. **Device / Edge Layer (`firmware/` — ESP32-C3 Mini OLED):** Sampling sinyal optik `MAX30102` (target ~100 Hz), *filtering* digital untuk ekstraksi BPM & HRV (RMSSD), pembacaan magnitudo akselerasi `MPU6050` untuk *motion gating*, evaluasi *adaptive threshold* lokal, kontrol PWM motor getar & OLED 0.42", serta komunikasi MQTT TCP.
-2. **Broker Layer (Public MQTT Broker — HiveMQ / EMQX):** Menjembatani komunikasi dua arah antara ESP32-C3 (MQTT TCP port `1883`) dan browser Web Dashboard (MQTT over Secure WebSocket / WSS, misal `wss://broker.hivemq.com:8884/mqtt` atau `wss://broker.emqx.io:8084/mqtt`).
+1. **Device / Edge Layer (`firmware/` — ESP32-C3 Mini OLED):** Sampling sinyal optik `MAX30102` (`400 Hz` internal / `4x` hardware avg = **100 Hz FIFO efektif**), *filtering* digital + interpolasi puncak parabolik sub-sampel dan penolakan lonjakan IBI >25% untuk akurasi `RMSSD` (Mejia-Mejia et al., 2020), pembacaan akselerasi `MPU6050` 50 Hz untuk *motion gating*, evaluasi *adaptive threshold* lokal (NVS), kontrol PWM motor getar & OLED 0.42" (20 FPS), serta komunikasi MQTT TCP.
+2. **Broker Layer (Public MQTT Broker — EMQX):** Menjembatani komunikasi dua arah berlatensi rendah antara ESP32-C3 (MQTT TCP port `1883`) dan browser Web Dashboard (MQTT over Secure WebSocket / WSS `wss://broker.emqx.io:8084/mqtt`; MQTT jauh lebih ringan dan cepat dibanding HTTP untuk telemetri 1 Hz, Simanjuntak & Surantha, 2022; Jara Ochoa et al., 2023).
 3. **Full-Stack Web Layer (`web/` — Next.js + Tailwind CSS):**
    - **Client Side:** Koneksi langsung ke broker MQTT via WebSocket (`mqtt.js`) untuk grafik *real-time* BPM/HRV dan pengiriman perintah remote ke gelang.
    - **Next.js API Routes:** Menyimpan riwayat sesi & *Recovery Delta* ke SQLite / file JSON lokal secara ringan, serta mengirim notifikasi eskalasi langsung via HTTP `fetch` ke **Telegram Bot API** atau **Discord Webhook**.
@@ -70,7 +69,7 @@ asha-iot/
 ├── web/               # Next.js Full-Stack (Dashboard UI + MQTT WebSocket + API Routes SQLite/JSON + Telegram Alert)
 ├── scripts/           # Mock MQTT Publisher (Node.js/Python) untuk testing end-to-end paralel sebelum hardware jadi
 ├── hardware/          # Pinout, Wiring Notes, BOM/RAB, 3D Enclosure Spec (CAD/STL)
-├── docs/              # Proposal, 5 Skenario Pengujian, Laporan Akhir & Slide Presentasi
+├── docs/              # Tinjauan Pustaka (ASHA_Literature_Review.md), Progress PPT & Video Simulasi
 └── PROJECT_SPEC.md    # Dokumen spesifikasi utama ini
 ```
 
@@ -162,14 +161,15 @@ Ketiga perangkat utama (OLED 0.42" onboard, `MAX30102`, dan `MPU6050`) berkomuni
 
 ### 7.1 Konsep Bentuk dan Aturan Keputusan Cepat Sensor `MAX30102`
 - **Bodi Utama Pergelangan:** Gelang pintar (*smart wristband*) ramping hitam *matte* menampung `ESP32-C3 Mini` (OLED 0.42" menghadap atas), tombol fisik samping, `MPU6050`, baterai LiPo 3.7V 500mAh, dan `TP4056` USB-C.
-- **Aturan *Fast-Fail* Penempatan `MAX30102` (Wajib Diputuskan di Hari 3):**
+- **Aturan *Fast-Fail* Penempatan `MAX30102` (Berbasis Fisika Optik):**
+  - Karena `MAX30102` hanya memiliki LED Merah (`660 nm`) dan Inframerah (`880 nm`) tanpa LED hijau (`525 nm`), penetrasi optiknya lebih dalam dan jauh lebih sensitif terhadap *motion artifact* tendon di pergelangan dibanding smartwatch ber-LED hijau (Maeda et al., 2011).
   - Uji sinyal PPG `MAX30102` di sisi pergelangan bagian dalam (area arteri radialis) selama **maksimal 1-2 jam** setelah *breadboard* menyala.
-  - **Jika sinyal stabil:** lanjutkan desain jendela sensor rata di bagian bawah casing gelang.
+  - **Jika sinyal stabil:** lanjutkan desain jendela sensor rata di bagian bawah casing gelang dengan tekanan strap rapat.
   - **Jika *noise* tinggi dan BPM/HRV loncat-loncat:** jangan habiskan hari untuk kalibrasi berlarut-larut—**langsung kunci desain cadangan berupa 1 kabel silikon lentur tipis menuju cincin velcro di jari telunjuk** agar data demo dijamin bersih dan akurat.
 - **Aktuator Haptik:** Dua motor getar koin 3V diletakkan pada cerukan tipis di sisi dalam casing agar denyutan lembut langsung terasa di kulit tanpa suara berisik.
 
 ### 7.2 Spesifikasi Desain Casing 3D Print (FDM — Cetak di Lab)
-- **Dimensi Target:** Sekitar `42 mm x 30 mm x 16 mm` (cetak FDM, nozzle 0.4 mm, software CAD Fusion 360 / Tinkercad).
+- **Dimensi Final CAD:** Rongga dalam `42,0 mm x 30,0 mm x 16,4 mm`, dimensi luar bodi `46,0 mm x 34,0 mm x 19,8 mm` (cetak FDM, nozzle 0,4 mm, tersedia di `hardware/enclosure/*.stl` dan `*.step`). Disesuaikan agar tumpukan 3 lapis nyata (motor 1030 + LiPo 500mAh + MPU6050/TP4056 + ESP32-C3) benar-benar muat rapat.
 - **Material Filamen:** PLA+ hitam *matte* atau PETG hitam.
 - **Susunan Bertumpuk (3 Lapisan):**
   - *Lapisan Bawah:* Jendela optik `MAX30102` (atau lubang keluar kabel silikon jari jika pakai cincin), cerukan tipis 2 motor getar koin 3V, dan ruang baterai LiPo 500mAh.

@@ -18,7 +18,8 @@ void AshaStateMachine::loadFromNvs() {
   profile_.baselineBpm    = prefs.getFloat("base_bpm", DEFAULT_BASELINE_BPM);
   profile_.baselineRmssd  = prefs.getFloat("base_hrv", DEFAULT_BASELINE_RMSSD);
   profile_.thresholdBpm   = prefs.getFloat("thr_bpm", DEFAULT_THRESHOLD_BPM);
-  profile_.thresholdRmssd = prefs.getFloat("thr_hrv", DEFAULT_THRESHOLD_RMSSD);
+  profile_.thresholdRmssd =
+      constrain(prefs.getFloat("thr_hrv", DEFAULT_THRESHOLD_RMSSD), THRESHOLD_RMSSD_MIN, THRESHOLD_RMSSD_MAX);
   profile_.sessionCounter = prefs.getUInt("sess_cnt", 0);
 
   settings_.pwmIntensity       = prefs.getUChar("pwm", DEFAULT_PWM_INTENSITY);
@@ -53,6 +54,7 @@ void AshaStateMachine::saveSettingsToNvs() {
 void AshaStateMachine::startCalibration(uint32_t nowMs) {
   state_ = STATE_CALIBRATING;
   calibrationStartMs_ = nowMs;
+  lastCalSampleMs_ = 0;
   calBpmSum_ = 0.0f;
   calRmssdSum_ = 0.0f;
   calSamples_ = 0;
@@ -103,7 +105,7 @@ void AshaStateMachine::onShortButtonPress(uint32_t nowMs, const SensorReading& s
   if (sensor.ppgValid && sensor.accelMag < MOTION_GATING_THRESHOLD_G) {
     profile_.thresholdBpm = constrain((profile_.thresholdBpm + sensor.bpm) * 0.5f, 70.0f, 130.0f);
     profile_.thresholdRmssd =
-        constrain((profile_.thresholdRmssd + sensor.rmssd) * 0.5f, 15.0f, 65.0f);
+        constrain((profile_.thresholdRmssd + sensor.rmssd) * 0.5f, THRESHOLD_RMSSD_MIN, THRESHOLD_RMSSD_MAX);
     saveProfileToNvs();
     Serial.printf("[SM] Adaptive threshold updated: BPM=%.1f RMSSD=%.1f\n",
                   profile_.thresholdBpm, profile_.thresholdRmssd);
@@ -155,7 +157,9 @@ void AshaStateMachine::update(uint32_t nowMs, const SensorReading& sensor) {
   motionState_ = (sensor.accelMag >= MOTION_GATING_THRESHOLD_G) ? MOTION_MOVING : MOTION_STILL;
 
   if (state_ == STATE_CALIBRATING) {
-    if (sensor.ppgValid && motionState_ == MOTION_STILL) {
+    if (sensor.ppgValid && motionState_ == MOTION_STILL &&
+        (lastCalSampleMs_ == 0 || (nowMs - lastCalSampleMs_ >= CAL_SAMPLE_INTERVAL_MS))) {
+      lastCalSampleMs_ = nowMs;
       calBpmSum_ += sensor.bpm;
       calRmssdSum_ += sensor.rmssd;
       calSamples_++;
@@ -165,7 +169,8 @@ void AshaStateMachine::update(uint32_t nowMs, const SensorReading& sensor) {
         profile_.baselineBpm = calBpmSum_ / static_cast<float>(calSamples_);
         profile_.baselineRmssd = calRmssdSum_ / static_cast<float>(calSamples_);
         profile_.thresholdBpm = constrain(profile_.baselineBpm + 12.0f, 72.0f, 130.0f);
-        profile_.thresholdRmssd = constrain(profile_.baselineRmssd * 0.72f, 18.0f, 65.0f);
+        profile_.thresholdRmssd =
+            constrain(profile_.baselineRmssd * 0.72f, THRESHOLD_RMSSD_MIN, THRESHOLD_RMSSD_MAX);
         saveProfileToNvs();
         Serial.printf("[SM] Kalibrasi selesai! Base BPM=%.1f HRV=%.1f -> Thr BPM=%.1f HRV=%.1f\n",
                       profile_.baselineBpm, profile_.baselineRmssd,

@@ -16,6 +16,8 @@ void SensorManager::begin() {
   reading_.ppgValid = true;
   reading_.mpuOk = true;
   reading_.maxOk = true;
+  reading_.fingerDetected = true;
+  reading_.lastBeatMs = 0;
   Serial.println("[SENS] MOCK_SENSORS mode aktif (ketik 0=auto 1=calm 2=exercise 3=elev 4=stress)");
 #else
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
@@ -32,8 +34,8 @@ void SensorManager::initMax30102() {
     reading_.maxOk = false;
     return;
   }
-  // 100 Hz sample rate, 4x avg, Red+IR mode, 411us pulse width, 4096 ADC range
-  particleSensor.setup(0x28, 4, 2, 100, 411, 4096);
+  // 400 Hz internal / 4x FIFO avg = 100 Hz output efektif (10 ms/sampel, 215us 17-bit Red+IR)
+  particleSensor.setup(0x28, 4, 2, 400, 215, 4096);
   particleSensor.setPulseAmplitudeRed(0x1F);
   particleSensor.setPulseAmplitudeIR(0x28);
   reading_.maxOk = true;
@@ -85,16 +87,23 @@ void SensorManager::updateMpu6050() {
 #endif
 }
 
-void SensorManager::recordIbi(uint32_t ibiMs) {
+void SensorManager::recordIbi(float ibiMs) {
 #ifndef MOCK_SENSORS
   if (ibiCount_ >= 3) {
     uint8_t prevIdx = (ibiHead_ + IBI_BUF_SIZE - 1) % IBI_BUF_SIZE;
-    int32_t diff = static_cast<int32_t>(ibiMs) - static_cast<int32_t>(ibiBuf_[prevIdx]);
-    if (abs(diff) > 260) {
-      return;  // Tolak lonjakan artifak gerakan tunggal
+    float prevIbi = ibiBuf_[prevIdx];
+    if (fabsf(ibiMs - prevIbi) > prevIbi * IBI_ARTIFACT_DIFF_RATIO) {
+      ibiRejectStreak_++;
+      if (ibiRejectStreak_ < 3) {
+        return;  // Tolak artefak/ektopik tunggal (>25% dari IBI sebelumnya)
+      }
+      // Jika 3 detak berturut-turut bergeser, terima sebagai perubahan ritme nyata
+      ibiCount_ = 0;
+      ibiHead_ = 0;
     }
   }
-  ibiBuf_[ibiHead_] = static_cast<uint16_t>(ibiMs);
+  ibiRejectStreak_ = 0;
+  ibiBuf_[ibiHead_] = ibiMs;
   ibiHead_ = (ibiHead_ + 1) % IBI_BUF_SIZE;
   if (ibiCount_ < IBI_BUF_SIZE) ibiCount_++;
   recomputeHrv();
@@ -108,7 +117,7 @@ void SensorManager::recomputeHrv() {
   if (ibiCount_ < 4) return;
   float sumIbi = 0.0f;
   for (uint8_t i = 0; i < ibiCount_; i++) {
-    sumIbi += static_cast<float>(ibiBuf_[i]);
+    sumIbi += ibiBuf_[i];
   }
   float meanIbi = sumIbi / static_cast<float>(ibiCount_);
   float bpm = 60000.0f / meanIbi;
@@ -119,7 +128,7 @@ void SensorManager::recomputeHrv() {
   for (uint8_t i = 1; i < ibiCount_; i++) {
     uint8_t idxPrev = (start + i - 1) % IBI_BUF_SIZE;
     uint8_t idxCurr = (start + i) % IBI_BUF_SIZE;
-    float d = static_cast<float>(ibiBuf_[idxCurr]) - static_cast<float>(ibiBuf_[idxPrev]);
+    float d = ibiBuf_[idxCurr] - ibiBuf_[idxPrev];
     sumSqDiff += d * d;
   }
   float rmssd = sqrtf(sumSqDiff / static_cast<float>(ibiCount_ - 1));
@@ -138,14 +147,19 @@ void SensorManager::updateMax30102(uint32_t nowMs) {
   while (particleSensor.available()) {
     uint32_t ir = particleSensor.getFIFOIR();
     particleSensor.nextSample();
+    sampleIndex_++;
 
     if (ir < PPG_FINGER_IR_THRESHOLD) {
       reading_.ppgValid = false;
+      reading_.fingerDetected = false;
       dcFilter_ = static_cast<float>(ir);
       envelope_ = 50.0f;
       ibiCount_ = 0;
+      ibiRejectStreak_ = 0;
+      lastBeatSampleMs_ = 0.0;
       continue;
     }
+    reading_.fingerDetected = true;
 
     if (dcFilter_ < 1.0f) dcFilter_ = static_cast<float>(ir);
     dcFilter_ = 0.95f * dcFilter_ + 0.05f * static_cast<float>(ir);
@@ -160,18 +174,32 @@ void SensorManager::updateMax30102(uint32_t nowMs) {
     else envelope_ *= 0.992f;
     float threshold = max(25.0f, envelope_ * 0.45f);
 
-    // Deteksi puncak lokal dengan periode refrakter 330 ms (maks ~180 BPM)
+    // Deteksi puncak lokal + interpolasi parabolik sub-sampel (Mejia-Mejia et al., 2020)
     if (prevAc_ > prevPrevAc_ && prevAc_ >= smoothAc && prevAc_ > threshold) {
-      if (lastBeatMs_ > 0) {
-        uint32_t ibi = nowMs - lastBeatMs_;
-        if (ibi >= 330 && ibi <= 1500) {
-          recordIbi(ibi);
+      float denom = prevPrevAc_ - 2.0f * prevAc_ + smoothAc;
+      float frac = (fabsf(denom) > 1e-3f)
+                       ? constrain(0.5f * (prevPrevAc_ - smoothAc) / denom, -0.5f, 0.5f)
+                       : 0.0f;
+      double peakSampleMs =
+          (static_cast<double>(sampleIndex_ - 1) + static_cast<double>(frac)) *
+          static_cast<double>(PPG_FIFO_PERIOD_MS);
+
+      if (lastBeatSampleMs_ > 0.0) {
+        double ibi = peakSampleMs - lastBeatSampleMs_;
+        if (ibi >= 330.0 && ibi <= 1500.0) {
+          recordIbi(static_cast<float>(ibi));
+          lastBeatSampleMs_ = peakSampleMs;
           lastBeatMs_ = nowMs;
-        } else if (ibi > 1500) {
+          reading_.lastBeatMs = nowMs;
+        } else if (ibi > 1500.0) {
+          lastBeatSampleMs_ = peakSampleMs;
           lastBeatMs_ = nowMs;
+          reading_.lastBeatMs = nowMs;
         }
       } else {
+        lastBeatSampleMs_ = peakSampleMs;
         lastBeatMs_ = nowMs;
+        reading_.lastBeatMs = nowMs;
       }
     }
 
@@ -235,6 +263,12 @@ void SensorManager::update(uint32_t nowMs, SystemState currentState) {
   reading_.rmssd += (targetRmssd - wave * 1.6f - reading_.rmssd) * 0.15f;
   reading_.accelMag += (targetAcc + fabsf(wave) * 0.04f - reading_.accelMag) * 0.35f;
   reading_.ppgValid = true;
+  reading_.fingerDetected = true;
+
+  uint32_t beatPeriodMs = static_cast<uint32_t>(60000.0f / max(40.0f, reading_.bpm));
+  if (reading_.lastBeatMs == 0 || (nowMs - reading_.lastBeatMs >= beatPeriodMs)) {
+    reading_.lastBeatMs = nowMs;
+  }
 #else
   (void)currentState;
   updateMax30102(nowMs);

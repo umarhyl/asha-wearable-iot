@@ -42,6 +42,8 @@ struct SensorReading {
   bool ppgValid;
   bool mpuOk;
   bool maxOk;
+  bool fingerDetected;
+  uint32_t lastBeatMs;
 };
 
 struct PersonalProfile {

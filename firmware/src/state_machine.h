@@ -47,6 +47,7 @@ class AshaStateMachine {
   DeviceSettings settings_{};
 
   uint32_t calibrationStartMs_ = 0;
+  uint32_t lastCalSampleMs_ = 0;
   float calBpmSum_ = 0.0f;
   float calRmssdSum_ = 0.0f;
   uint32_t calSamples_ = 0;

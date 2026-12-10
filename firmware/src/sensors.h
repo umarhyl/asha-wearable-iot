@@ -19,18 +19,21 @@ class SensorManager {
   void updateMpu6050();
   void initMax30102();
   void updateMax30102(uint32_t nowMs);
-  void recordIbi(uint32_t ibiMs);
+  void recordIbi(float ibiMs);
   void recomputeHrv();
 
-  SensorReading reading_{75.0f, 42.0f, 0.02f, false, false, false};
+  SensorReading reading_{75.0f, 42.0f, 0.02f, false, false, false, false, 0};
   uint32_t lastMpuMs_ = 0;
 
 #ifndef MOCK_SENSORS
   static constexpr uint8_t IBI_BUF_SIZE = 20;
-  uint16_t ibiBuf_[IBI_BUF_SIZE] = {0};
+  float ibiBuf_[IBI_BUF_SIZE] = {0.0f};
   uint8_t ibiHead_ = 0;
   uint8_t ibiCount_ = 0;
+  uint8_t ibiRejectStreak_ = 0;
   uint32_t lastBeatMs_ = 0;
+  uint32_t sampleIndex_ = 0;
+  double lastBeatSampleMs_ = 0.0;
 
   float dcFilter_ = 0.0f;
   float maBuf_[4] = {0.0f};
