@@ -210,7 +210,7 @@ void DisplayManager::update(
     if (w > 0) u8g2.drawBox(34, 17, w, 3);
   } else if (!sensor.ppgValid) {
     u8g2.setFont(u8g2_font_4x6_tr);
-    u8g2.drawStr(33, 12, sensor.fingerDetected ? "READING" : "NO FNGR");
+    u8g2.drawStr(33, 12, sensor.fingerDetected ? "READING" : "NO SKIN");
     // Progress bar animasi halus seperti di referensi saat menunggu kunci BPM
     u8g2.drawFrame(33, 16, 37, 5);
     uint8_t barW = sensor.fingerDetected ? static_cast<uint8_t>(6 + ((nowMs / 80) % 30)) : 8;
