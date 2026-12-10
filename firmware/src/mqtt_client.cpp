@@ -25,6 +25,9 @@ void AshaMqttClient::begin(CommandHandler onCommand) {
   snprintf(topicCommand_, sizeof(topicCommand_), "%s/%s/command", MQTT_PREFIX, DEVICE_ID);
 
   WiFi.mode(WIFI_STA);
+  // 11 dBm menjaga sinyal Wi-Fi stabil di jaringan kampus tanpa lonjakan arus setinggi default 20 dBm
+  WiFi.setTxPower(WIFI_POWER_11dBm);
+  WiFi.setSleep(false);
   WiFi.setAutoReconnect(true);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   lastWifiAttemptMs_ = millis();

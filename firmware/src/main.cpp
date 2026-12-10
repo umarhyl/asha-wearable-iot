@@ -79,7 +79,12 @@ static void pollSerialMockCommands(uint32_t nowMs) {
 #endif
 
 void setup() {
+  // 80 MHz hemat baterai LiPo sambil tetap mendukung Wi-Fi penuh
+  setCpuFrequencyMhz(80);
   Serial.begin(115200);
+#if ARDUINO_USB_CDC_ON_BOOT
+  Serial.setTxTimeoutMs(0);  // Hindari stall USB-CDC saat menyala dari baterai tanpa kabel USB
+#endif
   delay(200);
   Serial.println("\n=== ASHA Firmware (ESP32-C3 Mini OLED 0.42\") ===");
 

@@ -68,7 +68,7 @@ void DisplayManager::begin() {
   }
 
   u8g2.begin();
-  u8g2.setContrast(220);
+  u8g2.setContrast(120);
   u8g2.clearBuffer();
   u8g2.drawXBMP(8, 14, HEART_SMALL_W, HEART_SMALL_H, HEART_SMALL_BITS);
   u8g2.setFont(u8g2_font_6x12_tr);

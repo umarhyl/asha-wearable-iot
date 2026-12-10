@@ -36,7 +36,8 @@ void SensorManager::initMax30102() {
   }
   // 400 Hz internal / 4x FIFO avg = 100 Hz output efektif (10 ms/sampel, 215us 17-bit Red+IR)
   particleSensor.setup(0x28, 4, 2, 400, 215, 4096);
-  particleSensor.setPulseAmplitudeRed(0x1F);
+  // Red LED cukup redup (indikator hidup); ekstraksi BPM/HRV hanya memakai kanal IR
+  particleSensor.setPulseAmplitudeRed(0x04);
   particleSensor.setPulseAmplitudeIR(0x28);
   reading_.maxOk = true;
   Serial.println("[SENS] MAX30102 siap (0x57)");
