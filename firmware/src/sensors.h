@@ -51,7 +51,9 @@ class SensorManager {
   float riseRef_ = 0.0f;    // tinggi kenaikan lembah->puncak yang khas (adaptif)
   float candVal_ = 0.0f;    // puncak kandidat yang menunggu konfirmasi
   float candRise_ = 0.0f;
-  double candMs_ = -1.0;    // <0 = tidak ada kandidat
+  double candMs_ = -1.0;    // <0 = tidak ada kandidat (waktu = titik tanjakan tercuram)
+  float slopeMax_ = 0.0f;   // tanjakan tercuram sejak lembah terakhir
+  double slopeMs_ = -1.0;
 
   uint8_t irAmp_ = 0;
   uint32_t lastAgcMs_ = 0;

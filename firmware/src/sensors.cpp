@@ -143,6 +143,8 @@ void SensorManager::resetPpgState(float dcSeed) {
   candVal_ = 0.0f;
   candRise_ = 0.0f;
   candMs_ = -1.0;
+  slopeMax_ = 0.0f;
+  slopeMs_ = -1.0;
   lastBeatSampleMs_ = 0.0;
 }
 
@@ -199,23 +201,30 @@ void SensorManager::processIrSample(uint32_t ir, uint32_t nowMs) {
   // lereng naik dan takik dikrotik (puncak kecil kedua) tidak lolos syarat ini.
   riseRef_ *= 0.997f;  // acuan turun pelan (~2,3 s setengah-umur) agar ikut sinyal yang melemah
 
+  // Titik waktu detak = tanjakan tercuram (maksimum turunan pertama) sebelum puncak.
+  // Lebih stabil untuk IBI/HRV daripada puncak gelombang yang tumpul (Peralta et al., 2019).
+  // Turunan terpusat (x[n] - x[n-2]) lebih tahan noise; titiknya ada di sampel n-1
+  const float slope = x - prevPrevAc_;
+  if (slope > slopeMax_) {
+    slopeMax_ = slope;
+    slopeMs_ = (static_cast<double>(sampleIndex_) - 1.0) * static_cast<double>(PPG_FIFO_PERIOD_MS);
+  }
+
   const bool localPeak = prevAc_ > prevPrevAc_ && prevAc_ >= x;
   if (localPeak) {
     const float rise = prevAc_ - trough_;
     // Puncak lebih tinggi menggantikan kandidat lama (bagian dari detak yang sama)
-    if (rise > 0.0f && (candMs_ < 0.0 || prevAc_ > candVal_)) {
-      const float denom = prevPrevAc_ - 2.0f * prevAc_ + x;
-      const float frac = (fabsf(denom) > 1e-3f)
-                             ? constrain(0.5f * (prevPrevAc_ - x) / denom, -0.5f, 0.5f)
-                             : 0.0f;
-      // Interpolasi parabolik sub-sampel (Mejia-Mejia et al., 2020)
-      candMs_ = (static_cast<double>(sampleIndex_ - 1) + static_cast<double>(frac)) *
-                static_cast<double>(PPG_FIFO_PERIOD_MS);
+    if (rise > 0.0f && slopeMs_ >= 0.0 && (candMs_ < 0.0 || prevAc_ > candVal_)) {
+      candMs_ = slopeMs_;
       candVal_ = prevAc_;
       candRise_ = rise;
     }
   }
-  if (candMs_ < 0.0 && x < trough_) trough_ = x;
+  if (candMs_ < 0.0 && x < trough_) {
+    trough_ = x;
+    slopeMax_ = 0.0f;  // lembah baru: cari tanjakan baru
+    slopeMs_ = -1.0;
+  }
 
   // Kandidat yang tidak terkonfirmasi dalam 1,5 s (mis. lonjakan karena gerak/geser sensor)
   // dibuang, dan acuan lembah dimulai ulang supaya deteksi tidak macet.
@@ -223,6 +232,8 @@ void SensorManager::processIrSample(uint32_t ir, uint32_t nowMs) {
   if (candMs_ >= 0.0 && nowSampleMs - candMs_ > 1500.0) {
     candMs_ = -1.0;
     trough_ = x;
+    slopeMax_ = 0.0f;
+    slopeMs_ = -1.0;
   }
 
   if (candMs_ >= 0.0 && candVal_ - x >= 0.4f * candRise_) {
@@ -249,6 +260,8 @@ void SensorManager::processIrSample(uint32_t ir, uint32_t nowMs) {
       riseRef_ = (riseRef_ <= 0.0f) ? rise : max(rise, 0.7f * riseRef_ + 0.3f * rise);
     }
     trough_ = x;  // mulai cari lembah baru
+    slopeMax_ = 0.0f;
+    slopeMs_ = -1.0;
   }
 
   prevPrevAc_ = prevAc_;
