@@ -42,10 +42,12 @@ ASHA dirancang sebagai solusi *wearable* IoT tertutup (*closed-loop* / JITAI; Na
 2. ***State Machine* & *Motion Gating*:**
    - `CALIBRATING`: Proses kalibrasi *baseline* 30 detik.
    - `CALM`: BPM dan RMSSD berada dalam rentang normal pengguna.
-   - `ACTIVE_EXERCISE`: BPM naik **tetapi** magnitudo akselerasi `MPU6050` tinggi -> menahan intervensi haptik (anti *false alarm*).
+   - `ACTIVE_EXERCISE`: BPM naik **tetapi** magnitudo akselerasi `MPU6050` tinggi -> menahan intervensi haptik (anti *false alarm*). Status ini bertahan **150 detik setelah gerakan terakhir** (masa pemulihan pasca-aktivitas) karena detak jantung butuh waktu untuk turun kembali.
    - `ELEVATED`: Mulai tegang saat posisi tubuh diam/duduk.
-   - `HIGH_STRESS`: BPM meningkat dan HRV (RMSSD) turun signifikan melewati *personal threshold* saat diam -> otomatis memicu `HAPTIC_BREATHING`.
-   - `HAPTIC_BREATHING`: Menjalankan panduan napas haptik *Resonant Breathing* 4-6 (PWM *fade-in* 4 detik untuk tarik napas dan jeda/turun lembut 6 detik untuk hembus napas) selama 1-2 menit.
+   - `HIGH_STRESS`: BPM meningkat dan HRV (RMSSD) turun signifikan melewati *personal threshold* saat diam selama 8 detik berturut-turut -> otomatis memicu `HAPTIC_BREATHING`. Sesi otomatis berikutnya baru boleh dimulai **240 detik** setelah sesi sebelumnya selesai (sesi manual lewat tombol tetap bisa kapan saja).
+   - `HAPTIC_BREATHING`: Menjalankan panduan napas haptik *Resonant Breathing* 4-6 (PWM *fade-in* 4 detik untuk tarik napas dan jeda/turun lembut 6 detik untuk hembus napas) selama 1-2 menit. Tekan singkat tombol saat sesi = hentikan sesi (sesi < 10 detik tidak dicatat). Nilai *after* untuk *Recovery Delta* diambil **20 detik setelah sesi selesai** agar getaran motor tidak ikut terbaca.
+   - **Gerbang kualitas sinyal PPG:** bila denyut tidak teratur (kontak sensor buruk, gerak, atau cahaya bocor), BPM/RMSSD dianggap tidak valid: OLED menampilkan `READING`, status tetap `CALM`, dan tidak ada intervensi palsu.
+   - ***Adaptive threshold* tombol:** tekan singkat saat diam menggeser ambang 20% ke arah bacaan saat itu (BPM minimal baseline + 4, RMSSD maksimal min(0,95 × baseline, 50 ms)).
 3. **Layar Mini OLED 0.42" Onboard:** Menampilkan status ringkas (BPM, status `CALM`/`STRESS`/`ACTIVE`, dan indikator fase napas `IN`/`OUT`) langsung di modul mikrokontroler tanpa menambah ketebalan rangkaian.
 4. **Web Dashboard Interaktif (MQTT over WebSocket):** Menampilkan grafik *live* BPM dan HRV (RMSSD), garis *Adaptive Personal Threshold*, log episode stres, metrik *Recovery Delta* (BPM & HRV sebelum vs sesudah sesi), kontrol pola/intensitas getar jarak jauh, serta notifikasi eskalasi ke Telegram/Discord bila stres tinggi bertahan > 3 menit.
 5. **Mode Operasi Mandiri (*Offline Fallback*):** Seluruh pemrosesan sensor, *motion gating*, tampilan OLED, dan panduan getar **wajib tetap berjalan lokal** di ESP32-C3 meskipun koneksi Wi-Fi/MQTT sedang terputus.
@@ -56,7 +58,7 @@ ASHA dirancang sebagai solusi *wearable* IoT tertutup (*closed-loop* / JITAI; Na
 
 Untuk memangkas beban *setup* infrastruktur (tanpa server *backend* terpisah, tanpa Docker, dan tanpa PostgreSQL rumit), sistem mengadopsi arsitektur IoT ramping 3 lapis:
 
-1. **Device / Edge Layer (`firmware/` — ESP32-C3 Mini OLED):** Sampling sinyal optik `MAX30102` (`400 Hz` internal / `4x` hardware avg = **100 Hz FIFO efektif**), *filtering* digital + interpolasi puncak parabolik sub-sampel dan penolakan lonjakan IBI >25% untuk akurasi `RMSSD` (Mejia-Mejia et al., 2020), pembacaan akselerasi `MPU6050` 50 Hz untuk *motion gating*, evaluasi *adaptive threshold* lokal (NVS), kontrol PWM motor getar & OLED 0.42" (20 FPS), serta komunikasi MQTT TCP.
+1. **Device / Edge Layer (`firmware/` — ESP32-C3 Mini OLED):** Sampling sinyal optik `MAX30102` (`400 Hz` internal / `4x` hardware avg = **100 Hz FIFO efektif**, pulsa 411 µs 18-bit) dengan AGC arus LED IR otomatis, *band-pass* digital (~0,3-3 Hz), deteksi detak lembah-ke-puncak dengan konfirmasi, titik waktu detak pada tanjakan tercuram untuk akurasi IBI/`RMSSD`, penolakan IBI >25% dari rata-rata 5 IBI terakhir, serta gerbang kualitas sinyal (autokorelasi 8 detik ≥ 0,6 + kecocokan BPM) agar noise tidak pernah dibaca sebagai stres, pembacaan akselerasi `MPU6050` 50 Hz untuk *motion gating*, evaluasi *adaptive threshold* lokal (NVS), kontrol PWM motor getar & OLED 0.42" (20 FPS), serta komunikasi MQTT TCP.
 2. **Broker Layer (Public MQTT Broker — EMQX):** Menjembatani komunikasi dua arah berlatensi rendah antara ESP32-C3 (MQTT TCP port `1883`) dan browser Web Dashboard (MQTT over Secure WebSocket / WSS `wss://broker.emqx.io:8084/mqtt`; MQTT jauh lebih ringan dan cepat dibanding HTTP untuk telemetri 1 Hz, Simanjuntak & Surantha, 2022; Jara Ochoa et al., 2023).
 3. **Full-Stack Web Layer (`web/` — Next.js + Tailwind CSS):**
    - **Client Side:** Koneksi langsung ke broker MQTT via WebSocket (`mqtt.js`) untuk grafik *real-time* BPM/HRV dan pengiriman perintah remote ke gelang.
@@ -67,7 +69,6 @@ Untuk memangkas beban *setup* infrastruktur (tanpa server *backend* terpisah, ta
 asha-iot/
 ├── firmware/          # ESP32-C3 (PlatformIO / Arduino C++) — DSP, Sensor Fusion, Haptic, MQTT
 ├── web/               # Next.js Full-Stack (Dashboard UI + MQTT WebSocket + API Routes SQLite/JSON + Telegram Alert)
-├── scripts/           # Mock MQTT Publisher (Node.js/Python) untuk testing end-to-end paralel sebelum hardware jadi
 ├── hardware/          # Pinout, Wiring Notes, BOM/RAB, 3D Enclosure Spec (CAD/STL)
 ├── docs/              # Tinjauan Pustaka (ASHA_Literature_Review.md), Progress PPT & Video Simulasi
 └── PROJECT_SPEC.md    # Dokumen spesifikasi utama ini
@@ -110,6 +111,8 @@ Gunakan prefix unik tim (misal `asha-its/{device_id}/...`) agar tidak bentrok de
   "recovery_delta_rmssd": 15.7
 }
 ```
+- **Topic Debug PPG (ESP32 -> alat analisis, opsional):** `asha-its/{device_id}/ppgdebug` *(publish tiap 1 detik bila `PPG_DEBUG_STREAM = true` di `firmware/include/config.h`)*: 100 sampel IR mentah, arus LED (`amp`), jumlah detak terdeteksi/diterima/ditolak, skor kualitas (`sqi`), dan BPM autokorelasi (`acbpm`). Dipakai untuk mendiagnosis kualitas sinyal pada alat asli; matikan setelah sinyal beres.
+
 - **Topic Command (Dashboard -> ESP32):** `asha-its/{device_id}/command`
 ```json
 {
@@ -166,6 +169,7 @@ Ketiga perangkat utama (OLED 0.42" onboard, `MAX30102`, dan `MPU6050`) berkomuni
   - Uji sinyal PPG `MAX30102` di sisi pergelangan bagian dalam (area arteri radialis) selama **maksimal 1-2 jam** setelah *breadboard* menyala.
   - **Jika sinyal stabil:** lanjutkan desain jendela sensor rata di bagian bawah casing gelang dengan tekanan strap rapat.
   - **Jika *noise* tinggi dan BPM/HRV loncat-loncat:** jangan habiskan hari untuk kalibrasi berlarut-larut—**langsung kunci desain cadangan berupa 1 kabel silikon lentur tipis menuju cincin velcro di jari telunjuk** agar data demo dijamin bersih dan akurat.
+  - **Hasil uji alat (Desember 2026):** tes ujung jari menghasilkan denyut jelas (~1-2% dari level DC, BPM ~71), sedangkan di pergelangan denyut hampir tidak terlihat (< 0,3%, tidak berirama) walaupun level IR tinggi. Penyebab yang paling mungkin: muka chip `MAX30102` di casing versi M dirancang rata (0 mm) dengan bantalan di dalam lubang plastik, sehingga toleransi kecil membuatnya tenggelam dan ada cahaya bocor lewat dinding lubang. Bila casing dicetak ulang: buat chip menonjol 0,4-0,5 mm, lubang lebih lega dengan dinding miring, dan cetak bantalan dengan filamen hitam. Tanpa cetak ulang, firmware menolak bacaan berkualitas rendah sehingga tidak ada *false alarm*.
 - **Aktuator Haptik:** Dua motor getar koin 3V diletakkan pada cerukan tipis di sisi dalam casing agar denyutan lembut langsung terasa di kulit tanpa suara berisik.
 
 ### 7.2 Spesifikasi Desain Casing 3D Print (FDM — Cetak di Lab)
@@ -220,22 +224,23 @@ Seluruh komponen **wajib dibeli di toko lokal Surabaya (EasyWare Electronics, Di
 - **Hardware & Power Engineer (1 orang):** Belanja komponen lokal Surabaya (Hari 1), perakitan *breadboard* hingga penyolderan permanen, rangkaian driver transistor 2 motor getar + dioda *flyback*, serta jalur daya LiPo + `TP4056`.
 - **3D Mechanical & Validation Engineer (1 orang):** Pengukuran dimensi komponen (jangka sorong), uji kualitas sinyal PPG pergelangan vs jari (Hari 3), desain CAD & cetak 3D *test-fit* (Hari 6-8) + final (Hari 9-11), serta eksekusi 5 skenario uji & pengambilan data laporan.
 - **Firmware & DSP Engineer (1 orang):** Pemrograman ESP32-C3 (*filtering* PPG `MAX30102`, kalkulasi BPM & HRV RMSSD, *motion gating* `MPU6050`, *adaptive threshold*, OLED 0.42", PWM napas 4-6, MQTT client, dan *offline fallback*).
-- **IoT Comms & Full-Stack API Engineer (1 orang):** Penguncian kontrak JSON MQTT, pembuatan *mock publisher* (`scripts/`), integrasi MQTT over WebSocket di Next.js, Next.js API Routes (penyimpanan riwayat sesi SQLite/JSON & kalkulasi *Recovery Delta*), serta bot notifikasi Telegram/Discord.
+- **IoT Comms & Full-Stack API Engineer (1 orang):** Penguncian kontrak JSON MQTT, integrasi MQTT over WebSocket di Next.js, Next.js API Routes (penyimpanan riwayat sesi SQLite/JSON & kalkulasi *Recovery Delta*), serta bot notifikasi Telegram/Discord.
 - **Frontend Dashboard & Demo Engineer (1 orang):** Pengembangan UI Next.js + Tailwind CSS (grafik *live* BPM/HRV + garis *threshold*, panel kontrol jarak jauh, tampilan analitik *Recovery Delta*, *error handling* saat perangkat *offline*), plus finalisasi PPT & video demo cadangan.
 
 ### 10.2 Timeline Sprint 14 Hari
 
 | Rentang Hari | Hardware & 3D Casing (2 Orang) | Firmware ESP32-C3 (1 Orang) | MQTT, Next.js & Notif (2 Orang) | Target Selesai (*Milestone*) |
 | :--- | :--- | :--- | :--- | :--- |
-| **Hari 1-2** | Belanja seluruh komponen lokal Surabaya; rakit *breadboard* I2C (`ESP32-C3` + `MAX30102` + `MPU6050`) + tes driver transistor motor getar | Kunci format payload JSON MQTT; buat kerangka kode + mode `#define MOCK_SENSORS` sambil menunggu *breadboard* siap | Setup Next.js + Tailwind; koneksi MQTT over WebSocket ke broker publik + buat `scripts/` *mock publisher* | Semua komponen di tangan; kontrak MQTT terkunci; UI dasar menerima data *mock* |
+| **Hari 1-2** | Belanja seluruh komponen lokal Surabaya; rakit *breadboard* I2C (`ESP32-C3` + `MAX30102` + `MPU6050`) + tes driver transistor motor getar | Kunci format payload JSON MQTT; buat kerangka kode firmware (sensor, *state machine*, MQTT) | Setup Next.js + Tailwind; koneksi MQTT over WebSocket ke broker publik | Semua komponen di tangan; kontrak MQTT terkunci; UI dasar siap menerima telemetri |
 | **Hari 3-5** | Uji sinyal PPG pergelangan vs jari (maks 1-2 jam, langsung kunci posisi final); ukur dimensi komponen & mulai desain CAD 3D casing | Implementasi baca BPM & HRV (`RMSSD`), *motion gating* `MPU6050`, tombol kalibrasi 30 detik + *adaptive threshold*, OLED, dan PWM napas 4-6 | Selesaikan grafik *live* BPM/HRV + garis *personal threshold*, tombol kontrol jarak jauh, dan API simpan riwayat sesi (SQLite/JSON) | *Breadboard* ASHA bisa deteksi stres, *motion gating*, dan getar 4-6 secara lokal |
 | **Hari 6-8** | Cetak 3D *test-fit* versi 1 di lab; cek kelonggaran OLED, port USB-C, strap, dan posisi sensor; rakit jalur LiPo + `TP4056` | Integrasi Wi-Fi + MQTT dua arah (`telemetry`, `session`, `command`) + verifikasi *offline fallback* aman | Integrasi *end-to-end* dengan ESP32 asli; selesaikan analitik **Recovery Delta** + bot notif Telegram/Discord | Integrasi *hardware -> MQTT -> dashboard* jalan *live*; casing versi 1 tercetak |
 | **Hari 9-11** | Revisi & cetak 3D casing final; penyolderan permanen ringkas; perakitan penuh ke dalam casing gelang | *Tuning* ambang batas sensitivitas `MPU6050` & stabilisasi *filtering* PPG agar minim *false alarm* | Poles tampilan dashboard, *error handling* saat *device offline*, ekspor CSV/data grafik laporan | Perangkat fisik **ASHA** utuh, tertutup rapi di casing, dan berjalan nirkabel |
-| **Hari 12-14** | Eksekusi 5 skenario pengujian (ambil data *Recovery Delta* 2-3 subjek) + jaga baterai penuh untuk demo | *Bug fixing* terakhir & siapkan mode simulasi/tombol cadangan jika Wi-Fi ruang sidang bermasalah | Finalisasi laporan akhir, slide PPT presentasi, dan rekam video demo cadangan | Laporan, PPT, video cadangan, dan prototipe ASHA 100% siap demo |
+| **Hari 12-14** | Eksekusi 5 skenario pengujian (ambil data *Recovery Delta* 2-3 subjek) + jaga baterai penuh untuk demo | *Bug fixing* terakhir & siapkan tombol cadangan (trigger manual lokal) jika Wi-Fi ruang sidang bermasalah | Finalisasi laporan akhir, slide PPT presentasi, dan rekam video demo cadangan | Laporan, PPT, video cadangan, dan prototipe ASHA 100% siap demo |
 
 ---
 
-## 11. Catatan Pengembangan & Mode Paralel
+## 11. Catatan Pengembangan & Pengujian di Alat Asli
 
-- **Firmware Mock Flag:** Sertakan *compile flag* `#define MOCK_SENSORS` pada `firmware/` (dan opsional konfigurasi simulasi Wokwi dengan 2 potensiometer pengganti `MAX30102` + LED pengganti motor getar) agar pengembangan logika *state machine* dan MQTT tidak terblokir perakitan *hardware*.
-- **Mock Telemetry Publisher:** Buat script ringan (`scripts/mock-publisher.js` atau `.py`) yang mem-publish skenario realistis (`CALM` -> `ACTIVE_EXERCISE` -> `HIGH_STRESS` -> `HAPTIC_BREATHING` -> `session` result) ke broker MQTT agar tim Web dapat mengetes grafik, *Recovery Delta*, dan notifikasi Telegram sejak **Hari 2**.
+- **Tanpa mock/simulasi:** mode `MOCK_SENSORS`, simulasi Wokwi, dan *mock publisher* sudah dihapus. Semua pengujian memakai gelang asli (environment PlatformIO `esp32c3`) yang mengirim telemetri ke broker MQTT.
+- **Diagnosis sinyal PPG lewat MQTT:** aktifkan `PPG_DEBUG_STREAM` di `firmware/include/config.h`, lalu rekam topic `asha-its/{device_id}/ppgdebug`. Sampel IR mentah ini bisa diputar ulang ke `SensorManager::processIrSample()` yang dikompilasi di laptop (dengan *stub* `Arduino.h`/`MAX30105.h`) untuk menguji perubahan algoritme tanpa upload berulang.
+- **Validasi algoritme PPG:** diuji dengan rekaman asli (pergelangan & jari) dan sinyal tiruan berbentuk nadi realistis (tenang 72 BPM, stres 95 BPM/RMSSD 15, santai 60 BPM, 110 BPM, sinyal sangat lemah). Galat BPM ≤ 1,6 dan galat RMSSD 3,5-17 ms pada sinyal yang lolos gerbang kualitas; rekaman pergelangan berkualitas buruk ditolak 100%.

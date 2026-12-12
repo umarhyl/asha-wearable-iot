@@ -96,7 +96,8 @@ void SensorManager::recordIbi(float ibiMs) {
       // BPM/RMSSD lama tidak dipakai lagi sampai terkumpul 4 IBI baru.
       ibiCount_ = 0;
       ibiHead_ = 0;
-      reading_.ppgValid = false;
+      hrvReady_ = false;
+      updateValidity();
     }
   }
   ibiRejectStreak_ = 0;
@@ -129,7 +130,80 @@ void SensorManager::recomputeHrv() {
 
   reading_.bpm = constrain(bpm, 40.0f, 190.0f);
   reading_.rmssd = constrain(rmssd, 5.0f, 150.0f);
-  reading_.ppgValid = true;
+  hrvReady_ = true;
+  updateValidity();
+}
+
+void SensorManager::computeSignalQuality() {
+  // Autokorelasi ternormalisasi pada lag 340..1500 ms. Denyut nyata -> puncak tinggi (>0,6) di lag
+  // = 1 periode detak; noise/gerak/kontak buruk -> rendah. ~25 ribu operasi, sekali per detik.
+  if (sqiCount_ < SQI_LEN) {
+    reading_.signalQuality = 0.0f;
+    acBpm_ = 0.0f;
+    return;
+  }
+  // Urutkan buffer melingkar, lalu buang goyangan napas/geser lambat dengan mengurangi rata-rata
+  // bergerak 1,5 s (berpusat). Denyut >= 40 BPM (periode <= 1,5 s) tetap utuh.
+  static float y[SQI_LEN];
+  static float cum[SQI_LEN + 1];
+  cum[0] = 0.0f;
+  for (uint16_t i = 0; i < SQI_LEN; i++) {
+    y[i] = sqiBuf_[(sqiHead_ + i) % SQI_LEN];
+    cum[i + 1] = cum[i] + y[i];
+  }
+  constexpr int16_t HALF = 37;  // 75 sampel @ 50 Hz
+  static float d[SQI_LEN];
+  for (int16_t i = 0; i < static_cast<int16_t>(SQI_LEN); i++) {
+    const int16_t a = (i - HALF < 0) ? 0 : i - HALF;
+    const int16_t b = (i + HALF + 1 > static_cast<int16_t>(SQI_LEN)) ? SQI_LEN : i + HALF + 1;
+    d[i] = y[i] - (cum[b] - cum[a]) / static_cast<float>(b - a);
+  }
+
+  float r0 = 0.0f;
+  for (uint16_t i = 0; i < SQI_LEN; i++) r0 += d[i] * d[i];
+  if (r0 <= 1e-6f) {
+    reading_.signalQuality = 0.0f;
+    acBpm_ = 0.0f;
+    return;
+  }
+
+  constexpr uint16_t LAG_MIN = 17;  // 340 ms @ 50 Hz (~176 BPM)
+  constexpr uint16_t LAG_MAX = 75;  // 1500 ms (40 BPM)
+  float r[LAG_MAX + 2];
+  float best = 0.0f;
+  for (uint16_t lag = LAG_MIN - 1; lag <= LAG_MAX + 1; lag++) {
+    float s = 0.0f;
+    for (uint16_t i = 0; i + lag < SQI_LEN; i++) s += d[i] * d[i + lag];
+    r[lag] = s / r0 * static_cast<float>(SQI_LEN) / static_cast<float>(SQI_LEN - lag);
+    if (lag >= LAG_MIN && lag <= LAG_MAX && r[lag] > best) best = r[lag];
+  }
+  // Ambil puncak lokal PERTAMA yang >= 90% puncak tertinggi, supaya kelipatan periode
+  // (lag 2x, BPM separuh) tidak terpilih.
+  uint16_t pick = 0;
+  for (uint16_t lag = LAG_MIN; lag <= LAG_MAX; lag++) {
+    if (r[lag] >= r[lag - 1] && r[lag] >= r[lag + 1] && r[lag] >= 0.9f * best) {
+      pick = lag;
+      break;
+    }
+  }
+  if (pick == 0 || best <= 0.0f) {
+    reading_.signalQuality = 0.0f;
+    acBpm_ = 0.0f;
+    return;
+  }
+  const float denom = r[pick - 1] - 2.0f * r[pick] + r[pick + 1];
+  const float frac = (fabsf(denom) > 1e-6f)
+                         ? constrain(0.5f * (r[pick - 1] - r[pick + 1]) / denom, -0.5f, 0.5f)
+                         : 0.0f;
+  acBpm_ = 60000.0f / ((static_cast<float>(pick) + frac) * 20.0f);
+  reading_.signalQuality = constrain(r[pick], 0.0f, 1.0f);
+}
+
+void SensorManager::updateValidity() {
+  const bool qualityOk = reading_.signalQuality >= PPG_SQI_MIN && acBpm_ > 0.0f;
+  const bool agree = qualityOk &&
+                     fabsf(reading_.bpm - acBpm_) <= acBpm_ * PPG_BPM_AGREE_RATIO;
+  reading_.ppgValid = hrvReady_ && qualityOk && agree;
 }
 
 void SensorManager::resetPpgState(float dcSeed) {
@@ -151,10 +225,10 @@ void SensorManager::resetPpgState(float dcSeed) {
 size_t SensorManager::formatPpgDebug(char* out, size_t cap) {
   int n = snprintf(out, cap,
                    "{\"amp\":%u,\"beats\":%u,\"ok\":%u,\"rej\":%u,\"drop\":%u,\"gap\":%lu,"
-                   "\"valid\":%d,\"bpm\":%.1f,\"rmssd\":%.1f,\"ir\":[",
+                   "\"valid\":%d,\"bpm\":%.1f,\"rmssd\":%.1f,\"sqi\":%.2f,\"acbpm\":%.1f,\"ir\":[",
                    irAmp_, dbgBeats_, dbgIbiOk_, dbgIbiRej_, dbgDropped_,
                    static_cast<unsigned long>(dbgMaxGapMs_), reading_.ppgValid ? 1 : 0,
-                   reading_.bpm, reading_.rmssd);
+                   reading_.bpm, reading_.rmssd, reading_.signalQuality, acBpm_);
   for (uint8_t i = 0; i < dbgCount_ && n > 0 && static_cast<size_t>(n) < cap; i++) {
     n += snprintf(out + n, cap - n, i ? ",%lu" : "%lu", static_cast<unsigned long>(dbgBuf_[i]));
   }
@@ -173,7 +247,11 @@ void SensorManager::processIrSample(uint32_t ir, uint32_t nowMs) {
   }
 
   if (ir < PPG_FINGER_IR_THRESHOLD) {
+    hrvReady_ = false;
     reading_.ppgValid = false;
+    reading_.signalQuality = 0.0f;
+    sqiCount_ = 0;
+    sqiHead_ = 0;
     reading_.fingerDetected = false;
     // DC 0 = filter diisi ulang dari sampel pertama saat sensor menempel lagi. Kalau diisi nilai
     // "tidak menempel", lompatan ke level kulit terbaca sebagai satu detak raksasa yang macet.
@@ -194,6 +272,19 @@ void SensorManager::processIrSample(uint32_t ir, uint32_t nowMs) {
   lp1_ += 0.25f * (ac - lp1_);
   lp2_ += 0.25f * (lp1_ - lp2_);
   const float x = lp2_;
+
+  // Simpan sinyal terfilter (50 Hz) untuk indeks kualitas; hitung ulang tiap 1 s
+  if (++sqiDecim_ >= 2) {
+    sqiDecim_ = 0;
+    sqiBuf_[sqiHead_] = x;
+    sqiHead_ = (sqiHead_ + 1) % SQI_LEN;
+    if (sqiCount_ < SQI_LEN) sqiCount_++;
+    if (++sqiTick_ >= 50) {
+      sqiTick_ = 0;
+      computeSignalQuality();
+      updateValidity();
+    }
+  }
 
   // Detak dinilai dari tinggi kenaikan lembah -> puncak, bukan dari garis nol, sehingga
   // naik-turun baseline karena napas (besar di pergelangan) tidak membuat detak terlewat.
@@ -303,6 +394,7 @@ void SensorManager::updateMax30102(uint32_t nowMs) {
   adjustIrLed(nowMs);
 
   if (lastBeatMs_ > 0 && (nowMs - lastBeatMs_ > PPG_NO_BEAT_TIMEOUT_MS)) {
+    hrvReady_ = false;
     reading_.ppgValid = false;
   }
 }

@@ -8,7 +8,7 @@ Catatan: alat ini hanya prototipe pemantau indikator stres dan bantu relaksasi, 
 
 ## Struktur Folder
 
-- `firmware/` : kode ESP32-C3 (PlatformIO / Arduino C++)
+- `firmware/` : kode ESP32-C3 (PlatformIO / Arduino C++), langsung membaca sensor asli (tanpa mode mock/simulasi)
 - `web/` : dashboard Next.js (live monitor MQTT WebSocket, kontrol motor getar, riwayat sesi, alert Telegram/Discord)
 - `hardware/` : desain casing kotak versi M (`enclosure/`: `.3mf`, `.stl`, `.step`, `PRINT_SETTINGS.md`), skema wiring (`wiring/`), dan script CAD (`cad/`)
 - `docs/` : tinjauan pustaka dan 52 referensi IEEE (`ASHA_Literature_Review.md`), slide progress, dan video simulasi rangkaian
@@ -19,7 +19,8 @@ Catatan: alat ini hanya prototipe pemantau indikator stres dan bantu relaksasi, 
 Rangkuman lengkap 52 jurnal terverifikasi beserta tabel komparasi *related work* ada di `docs/ASHA_Literature_Review.md`. Inti dasar desain yang diterapkan di kode:
 
 - **HRV `RMSSD` dan kalibrasi 30 detik:** `RMSSD` menjadi indikator utama tonus parasimpatis saat stres akut (Kim et al., 2018; Shaffer & Ginsberg, 2017) dan tetap valid pada jendela rekaman ultra-singkat 10-30 detik (Munoz et al., 2015). Baseline default memakai norma dewasa muda (`76 BPM`, `RMSSD 42 ms`, batas `threshold_rmssd` dijaga di `18-50 ms`).
-- **Sampling `MAX30102` 100 Hz efektif + interpolasi parabolik:** Sensor disetel `400 Hz` internal dengan `4x` hardware averaging agar output FIFO tepat `100 Hz` (`10 ms/sampel`), lalu puncak detak dihitung dengan interpolasi parabolik sub-sampel dan filter artefak IBI >25% untuk menekan galat kuantisasi `RMSSD` (Mejia-Mejia et al., 2020).
+- **Sampling `MAX30102` 100 Hz efektif + pemrosesan untuk pergelangan:** Sensor disetel `400 Hz` internal dengan `4x` hardware averaging agar output FIFO tepat `100 Hz` (`10 ms/sampel`), pulsa 411 µs (18-bit), dan arus LED IR diatur otomatis (AGC) supaya level sinyal di tengah rentang ADC. Sinyal disaring *band-pass* (~0,3-3 Hz), detak dihitung dari kenaikan lembah-ke-puncak yang sudah terkonfirmasi, dan waktu tiap detak diambil di titik tanjakan tercuram yang lebih stabil untuk IBI/HRV (Peralta et al., 2019). IBI yang menyimpang >25% dari rata-rata 5 IBI terakhir ditolak (Mejia-Mejia et al., 2020).
+- **Gerbang kualitas sinyal:** BPM/RMSSD hanya dipakai bila denyut 8 detik terakhir teratur (skor autokorelasi ≥ `0,6`) dan BPM hitungan detak cocok (≤15%) dengan BPM autokorelasi. Kalau tidak, OLED menampilkan `READING`, status tetap `CALM`, dan motor tidak bergetar, sehingga noise atau kontak sensor yang buruk tidak pernah dianggap stres.
 - **Motion Gating (`MPU6050`) dan opsi jari:** Karena `MAX30102` hanya memakai LED merah/IR tanpa LED hijau, artefak gerak di pergelangan lebih tinggi (Maeda et al., 2011); fusi akselerometer 3-sumbu menahan *false alarm* saat berjalan/olahraga (Sevil et al., 2020; Hovsepian et al., 2015).
 - **Intervensi mikro haptik 4-6 (0,1 Hz):** Ekspirasi lebih panjang menaikkan respons vagal segera pasca-sesi (Laborde et al., 2022; Bae et al., 2021) dan panduan getar pergelangan lebih tidak mengganggu dibanding suara/layar saat di kelas (Azevedo et al., 2017; Paredes et al., 2018; Miri et al., 2020). Sesi bawaan 90 detik dirancang sebagai intervensi mikro akut (firmware mendukung hingga 5 menit mengacu RCT Balban et al., 2023).
 - **MQTT over WebSocket + edge-offline:** MQTT jauh lebih rendah latensi dan overhead dibanding HTTP untuk telemetri 1 Hz (Simanjuntak & Surantha, 2022; Jara Ochoa et al., 2023), sementara seluruh DSP, state machine, OLED 20 FPS, dan PWM haptik tetap jalan lokal di ESP32-C3 saat Wi-Fi putus.
@@ -77,6 +78,16 @@ Default broker memakai EMQX publik (`broker.emqx.io`, TCP `1883` untuk ESP32 dan
 - `asha-its/{device_id}/telemetry` : data BPM, HRV, status gerak, dan level stres tiap 1 detik
 - `asha-its/{device_id}/session` : ringkasan recovery delta setelah sesi napas selesai
 - `asha-its/{device_id}/command` : perintah dari dashboard (atur PWM, pola napas, trigger manual, kalibrasi)
+- `asha-its/{device_id}/ppgdebug` : (opsional, debug) 100 sampel IR mentah per detik + skor kualitas sinyal; aktif bila `PPG_DEBUG_STREAM = true` di `firmware/include/config.h`
+
+## Kalau BPM Tidak Muncul (OLED `READING` Terus)
+
+`READING` artinya sensor menempel di kulit tetapi denyutnya belum cukup teratur untuk dihitung. Urutan pengecekan:
+
+1. **Tes ujung jari:** tempelkan ujung jari telunjuk ke sensor 30 detik. Kalau BPM muncul, modul dan wiring sehat; masalahnya di kontak sensor dengan pergelangan.
+2. **Kontak di pergelangan:** kaca sensor harus menyentuh kulit langsung (tanpa lem/plastik di depannya), tali dikencangkan, coba sisi telapak ~2-3 jari di atas lipatan tangan atau sisi atas pergelangan.
+3. **Lihat sinyal mentah:** rekam topic `ppgdebug`; `sqi` di bawah `0,6` berarti denyutnya tidak teratur, `amp` menunjukkan arus LED hasil AGC.
+4. Setelah BPM stabil, **kalibrasi ulang** (tahan tombol 3 detik sambil duduk diam).
 
 ## Tim
 

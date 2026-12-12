@@ -28,6 +28,8 @@ class SensorManager {
   void recordIbi(float ibiMs);
   void recomputeHrv();
   float recentMeanIbi() const;
+  void computeSignalQuality();
+  void updateValidity();
 
   SensorReading reading_{75.0f, 42.0f, 0.02f, false, false, false, false, 0};
   uint32_t lastMpuMs_ = 0;
@@ -54,6 +56,16 @@ class SensorManager {
   double candMs_ = -1.0;    // <0 = tidak ada kandidat (waktu = titik tanjakan tercuram)
   float slopeMax_ = 0.0f;   // tanjakan tercuram sejak lembah terakhir
   double slopeMs_ = -1.0;
+
+  // Indeks kualitas: sinyal terfilter di-downsample ke 50 Hz, jendela 8 s
+  static constexpr uint16_t SQI_LEN = 400;
+  float sqiBuf_[SQI_LEN] = {0.0f};
+  uint16_t sqiHead_ = 0;
+  uint16_t sqiCount_ = 0;
+  uint8_t sqiDecim_ = 0;
+  uint8_t sqiTick_ = 0;
+  float acBpm_ = 0.0f;
+  bool hrvReady_ = false;
 
   uint8_t irAmp_ = 0;
   uint32_t lastAgcMs_ = 0;
