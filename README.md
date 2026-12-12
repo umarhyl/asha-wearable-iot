@@ -23,6 +23,52 @@ Catatan: alat ini hanya prototipe pemantau indikator stres dan bantu relaksasi, 
 - `docs/` : tinjauan pustaka dan 52 referensi IEEE (`ASHA_Literature_Review.md`), slide progress, dan video simulasi rangkaian
 - `PROJECT_SPEC.md` : spesifikasi lengkap, RAB, dan skenario pengujian
 
+## Arsitektur Sistem
+
+Tiga lapis: edge (ESP32-C3, tetap jalan saat Wi-Fi putus), broker MQTT publik, dan dashboard Next.js full-stack.
+
+```mermaid
+flowchart LR
+    subgraph Edge["Edge · ESP32-C3 Mini OLED"]
+        MAX[MAX30102 PPG<br/>100 Hz efektif] --> DSP[DSP<br/>band-pass · beat detect<br/>RMSSD · gerbang SQI]
+        MPU[MPU6050 accel<br/>50 Hz] --> SM
+        DSP --> SM[State machine<br/>adaptive threshold · NVS]
+        SM --> HAP[2x motor koin<br/>PWM napas 4-6]
+        SM --> OLED[OLED 0.42<br/>20 FPS]
+    end
+
+    SM -->|telemetry · session · ppgdebug| MQ[(MQTT broker<br/>broker.emqx.io)]
+    MQ -->|command| SM
+    MQ <-->|WSS 8084| WEB[Next.js dashboard<br/>mqtt.js]
+    WEB --> API[API routes<br/>/api/sessions · /api/alert]
+    API --> STORE[(sessions.json)]
+    API --> NOTIF[Telegram / Discord]
+```
+
+State machine yang menentukan kapan intervensi haptik boleh menyala:
+
+```mermaid
+stateDiagram-v2
+    [*] --> CALM
+    CALM --> CALIBRATING: tahan tombol 3 s / perintah remote
+    CALIBRATING --> CALM: 30 s baseline selesai
+    CALM --> ACTIVE_EXERCISE: accel ≥ 0.25 g
+    ELEVATED --> ACTIVE_EXERCISE: accel ≥ 0.25 g
+    HIGH_STRESS --> ACTIVE_EXERCISE: accel ≥ 0.25 g
+    ACTIVE_EXERCISE --> CALM: diam 150 s (masa pemulihan)
+    CALM --> ELEVATED: BPM naik / RMSSD turun
+    ELEVATED --> HIGH_STRESS: BPM & RMSSD lewat ambang
+    ELEVATED --> CALM: kembali normal
+    HIGH_STRESS --> CALM: kembali normal
+    HIGH_STRESS --> HAPTIC_BREATHING: auto setelah 8 s + jeda 240 s
+    CALM --> HAPTIC_BREATHING: tombol singkat / perintah remote
+    HAPTIC_BREATHING --> CALM: sesi selesai / tombol singkat
+    note right of CALM
+        ppgValid = false (sinyal buruk)
+        → tetap CALM, OLED "READING"
+    end note
+```
+
 ## Dasar Ilmiah Singkat
 
 Rangkuman lengkap 52 jurnal terverifikasi beserta tabel komparasi *related work* ada di `docs/ASHA_Literature_Review.md`. Inti dasar desain yang diterapkan di kode:
