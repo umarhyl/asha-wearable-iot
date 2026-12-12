@@ -76,6 +76,9 @@ constexpr float PPG_DC_TARGET_HIGH            = 200000.0f;
 constexpr uint32_t PPG_AGC_INTERVAL_MS        = 2000;
 constexpr uint32_t PPG_MIN_REFRACTORY_MS      = 300;    // jeda minimal antar detak (maks ~200 BPM)
 constexpr uint32_t PPG_NO_BEAT_TIMEOUT_MS     = 3500;   // tanpa detak valid selama ini = sinyal hilang
+// Debug: kirim IR mentah 100 Hz (100 sampel/paket) ke topic <prefix>/<device>/ppgdebug.
+// Matikan (false) setelah sinyal pergelangan beres agar hemat bandwidth.
+constexpr bool PPG_DEBUG_STREAM               = true;
 
 // Konfigurasi LEDC PWM motor getar
 constexpr int HAPTIC_PWM_CHANNEL              = 0;

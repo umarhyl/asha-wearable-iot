@@ -13,6 +13,11 @@ class SensorManager {
   // Publik supaya bisa diuji tanpa sensor fisik.
   void processIrSample(uint32_t ir, uint32_t nowMs);
 
+  // Debug PPG (PPG_DEBUG_STREAM): paket JSON berisi 100 sampel IR mentah + penghitung
+  static constexpr uint8_t PPG_DEBUG_LEN = 100;
+  bool ppgDebugReady() const { return dbgCount_ >= PPG_DEBUG_LEN; }
+  size_t formatPpgDebug(char* out, size_t cap);
+
  private:
   void initMpu6050();
   void updateMpu6050();
@@ -50,4 +55,13 @@ class SensorManager {
 
   uint8_t irAmp_ = 0;
   uint32_t lastAgcMs_ = 0;
+
+  uint32_t dbgBuf_[PPG_DEBUG_LEN] = {0};
+  uint8_t dbgCount_ = 0;
+  uint16_t dbgBeats_ = 0;
+  uint16_t dbgIbiOk_ = 0;
+  uint16_t dbgIbiRej_ = 0;
+  uint16_t dbgDropped_ = 0;
+  uint32_t dbgMaxGapMs_ = 0;
+  uint32_t lastUpdateMs_ = 0;
 };

@@ -88,6 +88,7 @@ void SensorManager::recordIbi(float ibiMs) {
     const float ref = recentMeanIbi();
     if (fabsf(ibiMs - ref) > ref * IBI_ARTIFACT_DIFF_RATIO) {
       ibiRejectStreak_++;
+      dbgIbiRej_++;
       if (ibiRejectStreak_ < 3) {
         return;  // Tolak artefak/ektopik tunggal (>25% dari rata-rata IBI terakhir)
       }
@@ -99,6 +100,7 @@ void SensorManager::recordIbi(float ibiMs) {
     }
   }
   ibiRejectStreak_ = 0;
+  dbgIbiOk_++;
   ibiBuf_[ibiHead_] = ibiMs;
   ibiHead_ = (ibiHead_ + 1) % IBI_BUF_SIZE;
   if (ibiCount_ < IBI_BUF_SIZE) ibiCount_++;
@@ -144,8 +146,29 @@ void SensorManager::resetPpgState(float dcSeed) {
   lastBeatSampleMs_ = 0.0;
 }
 
+size_t SensorManager::formatPpgDebug(char* out, size_t cap) {
+  int n = snprintf(out, cap,
+                   "{\"amp\":%u,\"beats\":%u,\"ok\":%u,\"rej\":%u,\"drop\":%u,\"gap\":%lu,"
+                   "\"valid\":%d,\"bpm\":%.1f,\"rmssd\":%.1f,\"ir\":[",
+                   irAmp_, dbgBeats_, dbgIbiOk_, dbgIbiRej_, dbgDropped_,
+                   static_cast<unsigned long>(dbgMaxGapMs_), reading_.ppgValid ? 1 : 0,
+                   reading_.bpm, reading_.rmssd);
+  for (uint8_t i = 0; i < dbgCount_ && n > 0 && static_cast<size_t>(n) < cap; i++) {
+    n += snprintf(out + n, cap - n, i ? ",%lu" : "%lu", static_cast<unsigned long>(dbgBuf_[i]));
+  }
+  if (n > 0 && static_cast<size_t>(n) < cap) n += snprintf(out + n, cap - n, "]}");
+  dbgCount_ = 0;
+  dbgBeats_ = dbgIbiOk_ = dbgIbiRej_ = dbgDropped_ = 0;
+  dbgMaxGapMs_ = 0;
+  return (n > 0 && static_cast<size_t>(n) < cap) ? static_cast<size_t>(n) : 0;
+}
+
 void SensorManager::processIrSample(uint32_t ir, uint32_t nowMs) {
   sampleIndex_++;
+  if (PPG_DEBUG_STREAM) {
+    if (dbgCount_ < PPG_DEBUG_LEN) dbgBuf_[dbgCount_++] = ir;
+    else dbgDropped_++;
+  }
 
   if (ir < PPG_FINGER_IR_THRESHOLD) {
     reading_.ppgValid = false;
@@ -205,6 +228,7 @@ void SensorManager::processIrSample(uint32_t ir, uint32_t nowMs) {
     const bool bigEnough = rise >= 0.45f * riseRef_;
 
     if (bigEnough && (ibi < 0.0 || ibi >= refractory)) {
+      dbgBeats_++;
       if (ibi >= 330.0 && ibi <= 1500.0) {
         recordIbi(static_cast<float>(ibi));
       }
@@ -262,6 +286,8 @@ void SensorManager::updateMax30102(uint32_t nowMs) {
 
 void SensorManager::update(uint32_t nowMs, SystemState currentState) {
   (void)currentState;
+  if (lastUpdateMs_ != 0 && nowMs - lastUpdateMs_ > dbgMaxGapMs_) dbgMaxGapMs_ = nowMs - lastUpdateMs_;
+  lastUpdateMs_ = nowMs;
   updateMax30102(nowMs);
   if (nowMs - lastMpuMs_ >= MPU_SAMPLE_INTERVAL_MS) {
     lastMpuMs_ = nowMs;
