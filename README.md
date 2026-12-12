@@ -50,6 +50,16 @@ npm run dev
 
 Buka `http://localhost:3000`. Isi `TELEGRAM_BOT_TOKEN`/`TELEGRAM_CHAT_ID` atau `DISCORD_WEBHOOK_URL` di `web/.env.local` kalau mau mengaktifkan notifikasi eskalasi.
 
+Isi dashboard dibagi lewat sidebar kiri (di HP lewat tombol **Menu**):
+
+- **Ringkasan** : gauge BPM dengan zona warna sesuai ambang personal, grafik BPM dan RMSSD, BPM sebelum/sesudah sesi napas, dan sebaran status.
+- **Telemetri** : nilai live BPM, RMSSD, status gerak, dan fase napas, plus grafik masing-masing terhadap ambangnya.
+- **Kontrol haptik** : kirim intensitas motor (PWM), pola napas `4-6` atau `4-4-4-4`, trigger relaksasi, atau kalibrasi ulang 30 detik. Tombol terkunci selama broker belum tersambung atau gelang offline.
+- **Recovery** : tabel dan grafik recovery delta tiap sesi, bisa diekspor ke CSV.
+- **Eskalasi** : hitungan waktu stres tinggi dan tombol uji kirim alert. Tombol ini benar-benar mengirim pesan ke Telegram/Discord kalau token sudah diisi.
+
+Kolom **Device** di header menentukan gelang mana yang dipantau (default `asha-01`). Tombol di sebelahnya mengganti batas eskalasi antara 20 detik (mode demo, bawaan) dan 180 detik.
+
 ### 2. Simulasi Data Tanpa Hardware (Opsional)
 
 ```bash
@@ -58,7 +68,7 @@ npm install
 npm run demo
 ```
 
-Mode lain yang tersedia: `npm run escalation` dan `npm run interactive`.
+Mode lain yang tersedia: `npm run escalation` dan `npm run interactive`. Mock memakai device `asha-01`, sama dengan default dashboard. Untuk device lain, jalankan `node index.js --device=nama-device` lalu isi nama yang sama di kolom **Device** dashboard.
 
 ### 3. Firmware ESP32-C3
 
