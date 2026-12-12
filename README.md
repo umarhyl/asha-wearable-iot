@@ -20,7 +20,7 @@ Catatan: alat ini hanya prototipe pemantau indikator stres dan bantu relaksasi, 
 - `firmware/` : kode ESP32-C3 (PlatformIO / Arduino C++), langsung membaca sensor asli (tanpa mode mock/simulasi)
 - `web/` : dashboard Next.js (live monitor MQTT WebSocket, kontrol motor getar, riwayat sesi, alert Telegram/Discord)
 - `hardware/` : desain casing kotak versi M (`enclosure/`: `.3mf`, `.stl`, `.step`, `PRINT_SETTINGS.md`), skema wiring (`wiring/`), dan script CAD (`cad/`)
-- `docs/` : tinjauan pustaka dan 52 referensi IEEE (`ASHA_Literature_Review.md`), slide progress, dan video simulasi rangkaian
+- `docs/` : tinjauan pustaka dan 52 referensi IEEE (`ASHA_Literature_Review.md`), slide progress, video simulasi rangkaian, dan tangkapan layar dashboard (`images/`)
 - `PROJECT_SPEC.md` : spesifikasi lengkap, RAB, dan skenario pengujian
 
 ## Arsitektur Sistem
@@ -131,6 +131,10 @@ Isi dashboard dibagi lewat sidebar kiri (di HP lewat tombol **Menu**):
 - **Eskalasi** : hitungan waktu stres tinggi dan tombol uji kirim alert. Tombol ini benar-benar mengirim pesan ke Telegram/Discord kalau token sudah diisi.
 
 Kolom **Device** di header menentukan gelang mana yang dipantau (default `asha-01`). Tombol di sebelahnya mengganti batas eskalasi antara 20 detik (mode demo, bawaan) dan 180 detik.
+
+| Telemetri | Kontrol haptik | Recovery delta |
+| :---: | :---: | :---: |
+| ![Telemetri](docs/images/dashboard-telemetry.png) | ![Kontrol](docs/images/dashboard-control.png) | ![Recovery](docs/images/dashboard-recovery.png) |
 
 ### 2. Firmware ESP32-C3
 
