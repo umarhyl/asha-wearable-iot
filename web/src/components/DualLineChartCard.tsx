@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import {
   CartesianGrid,
   Line,
@@ -12,114 +11,124 @@ import {
   YAxis,
 } from "recharts";
 import type { TelemetryPayload, TelemetryPoint } from "@/types/asha";
+import { CardHeader, EmptyNote } from "@/components/CardHeader";
 
 interface DualLineChartCardProps {
   history: TelemetryPoint[];
   latest: TelemetryPayload | null;
 }
 
+const WINDOW = 30;
+
 export function DualLineChartCard({ history, latest }: DualLineChartCardProps) {
-  // Take last 24-30 points for crisp visual
-  const displayData = history.slice(-30);
+  const data = history.slice(-WINDOW);
 
   return (
-    <div className="flex h-full flex-col justify-between rounded-xl border border-[#DCE4EC] bg-white p-5 shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F0F4F8] pb-3">
-        <div>
-          <h2 className="text-sm font-semibold text-[#1E293B]">Biometric Trajectory</h2>
-          <p className="text-[11px] text-[#64748B]">BPM (Pink) vs HRV RMSSD (Cyan)</p>
-        </div>
-        <div className="flex items-center gap-4 text-xs">
-          <div className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#EC4899]" />
-            <span className="text-[#64748B]">BPM ({latest?.bpm ? latest.bpm.toFixed(1) : "--"})</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#06B6D4]" />
-            <span className="text-[#64748B]">RMSSD ({latest?.rmssd ? latest.rmssd.toFixed(1) : "--"} ms)</span>
-          </div>
-        </div>
-      </div>
+    <section aria-label="BPM dan HRV" className="asha-card flex h-full flex-col p-5">
+      <CardHeader
+        title="BPM dan HRV bergerak berlawanan?"
+        description={`${WINDOW} paket terakhir. Saat stres, BPM naik dan RMSSD turun.`}
+        aside={
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
+            <li className="flex items-center gap-1.5 text-[var(--ink-2)]">
+              <span aria-hidden="true" className="h-0.5 w-4 bg-[var(--bpm)]" />
+              BPM{" "}
+              <span className="font-mono-num font-semibold text-[var(--bpm-text)]">
+                {latest ? latest.bpm.toFixed(1) : "--"}
+              </span>
+            </li>
+            <li className="flex items-center gap-1.5 text-[var(--ink-2)]">
+              <span aria-hidden="true" className="h-0.5 w-4 bg-[var(--hrv)]" />
+              RMSSD{" "}
+              <span className="font-mono-num font-semibold text-[var(--hrv-text)]">
+                {latest ? `${latest.rmssd.toFixed(1)} ms` : "--"}
+              </span>
+            </li>
+          </ul>
+        }
+      />
 
-      <div className="relative my-2 h-56 w-full">
-        {displayData.length === 0 ? (
-          <div className="flex h-full items-center justify-center rounded-lg bg-[#F8FAFC] text-xs text-[#94A3B8]">
-            Menunggu data MQTT telemetri...
-          </div>
+      <div className="mt-3 h-60 w-full flex-1">
+        {data.length === 0 ? (
+          <EmptyNote
+            title="Belum ada telemetri"
+            hint="Garis muncul begitu gelang mengirim paket ke topik telemetry. Cek Device ID di atas jika lama kosong."
+          />
         ) : (
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={displayData} margin={{ top: 12, right: 12, left: -16, bottom: 0 }}>
-              {/* Vertical subtle guides matching reference */}
-              <CartesianGrid stroke="#F1F5F9" strokeDasharray="3 3" vertical={true} horizontal={true} />
+            <LineChart data={data} margin={{ top: 8, right: 4, left: -12, bottom: 0 }}>
+              <CartesianGrid stroke="#E2E8F0" vertical horizontal={false} />
               <XAxis
                 dataKey="timeLabel"
-                tick={{ fill: "#94A3B8", fontSize: 10 }}
-                axisLine={{ stroke: "#E2E8F0" }}
+                tick={{ fill: "#64748B", fontSize: 10 }}
+                axisLine={{ stroke: "#CBD5E1" }}
                 tickLine={false}
-                minTickGap={25}
+                minTickGap={36}
               />
               <YAxis
-                domain={[20, 140]}
-                tick={{ fill: "#94A3B8", fontSize: 10 }}
+                yAxisId="bpm"
+                domain={[40, 160]}
+                tick={{ fill: "#BE123C", fontSize: 10 }}
                 axisLine={false}
                 tickLine={false}
+                width={40}
+              />
+              <YAxis
+                yAxisId="hrv"
+                orientation="right"
+                domain={[0, 100]}
+                tick={{ fill: "#0E7490", fontSize: 10 }}
+                axisLine={false}
+                tickLine={false}
+                width={32}
               />
               <Tooltip
                 contentStyle={{
                   backgroundColor: "#FFFFFF",
-                  borderColor: "#E2E8F0",
-                  borderRadius: "8px",
-                  fontSize: "12px",
+                  borderColor: "#CBD5E1",
+                  borderRadius: 8,
+                  fontSize: 12,
                   color: "#0F172A",
-                  boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)",
                 }}
               />
-              {latest?.personal_threshold_bpm && (
+              {latest && (
                 <ReferenceLine
+                  yAxisId="bpm"
                   y={latest.personal_threshold_bpm}
-                  stroke="#F43F5E"
-                  strokeDasharray="3 3"
-                  strokeOpacity={0.6}
+                  stroke="#BE123C"
+                  strokeDasharray="4 4"
+                  label={{
+                    value: `Ambang ${latest.personal_threshold_bpm.toFixed(0)}`,
+                    position: "insideTopLeft",
+                    fill: "#BE123C",
+                    fontSize: 10,
+                  }}
                 />
               )}
-              {/* Pink smooth curve matching reference top-right chart */}
               <Line
+                yAxisId="bpm"
                 type="monotone"
                 dataKey="bpm"
                 name="BPM"
-                stroke="#EC4899"
+                stroke="#F43F5E"
                 strokeWidth={2}
-                dot={{ r: 2.5, fill: "#EC4899", strokeWidth: 0 }}
-                activeDot={{ r: 5, fill: "#BE185D" }}
+                dot={{ r: 2, fill: "#F43F5E", strokeWidth: 0 }}
                 isAnimationActive={false}
               />
-              {/* Cyan smooth curve matching reference */}
               <Line
+                yAxisId="hrv"
                 type="monotone"
                 dataKey="rmssd"
                 name="RMSSD (ms)"
-                stroke="#06B6D4"
+                stroke="#0891B2"
                 strokeWidth={2}
-                dot={{ r: 2.5, fill: "#06B6D4", strokeWidth: 0 }}
-                activeDot={{ r: 5, fill: "#0E7490" }}
+                dot={{ r: 2, fill: "#0891B2", strokeWidth: 0 }}
                 isAnimationActive={false}
               />
             </LineChart>
           </ResponsiveContainer>
         )}
       </div>
-
-      {/* Step tags 01, 02, 03, 04 like the reference */}
-      <div className="grid grid-cols-4 gap-2 border-t border-[#F0F4F8] pt-2">
-        {["01 Baseline", "02 Monitoring", "03 Pacing", "04 Recovery"].map((step, idx) => (
-          <div
-            key={step}
-            className="rounded bg-[#F8FAFC] py-1 text-center font-mono text-[10px] font-medium text-[#64748B]"
-          >
-            {step}
-          </div>
-        ))}
-      </div>
-    </div>
+    </section>
   );
 }

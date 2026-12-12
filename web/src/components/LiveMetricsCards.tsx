@@ -19,9 +19,9 @@ const STATE_INFO: Record<
   },
   ACTIVE_EXERCISE: {
     label: "ACTIVE EXERCISE",
-    dot: "bg-[#0369A1]",
-    text: "text-[#0369A1]",
-    note: "Gerakan terdeteksi — haptik ditahan.",
+    dot: "bg-[#475569]",
+    text: "text-[#475569]",
+    note: "Gerakan terdeteksi, haptik ditahan.",
   },
   ELEVATED: {
     label: "ELEVATED",
@@ -37,14 +37,14 @@ const STATE_INFO: Record<
   },
   HAPTIC_BREATHING: {
     label: "HAPTIC BREATHING",
-    dot: "bg-[#D9531E]",
-    text: "text-[#D9531E]",
+    dot: "bg-[#0369A1]",
+    text: "text-[#0369A1]",
     note: "Panduan napas taktil aktif.",
   },
   CALIBRATING: {
     label: "CALIBRATING",
-    dot: "bg-[#141413]",
-    text: "text-[#141413]",
+    dot: "bg-[#0F172A]",
+    text: "text-[#0F172A]",
     note: "Merekam baseline rileks 30 detik.",
   },
 };
@@ -63,12 +63,12 @@ export function LiveMetricsCards({ latest, isDeviceOnline }: LiveMetricsCardsPro
   return (
     <section
       aria-label="Pembacaan Biometrik Real-time"
-      className="swiss-panel rounded-md"
+      className="asha-card"
     >
-      <div className="grid grid-cols-1 divide-y divide-[#E4E4DE] sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
+      <div className="grid grid-cols-1 divide-y divide-[#E2E8F0] sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
         {/* Col 1: State & Haptic Phase */}
-        <div className="flex flex-col justify-between p-4 sm:border-b sm:border-r sm:border-[#E4E4DE] lg:border-b-0 lg:border-r-0 sm:p-5">
-          <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-[#575752]">
+        <div className="flex flex-col justify-between p-4 sm:border-b sm:border-r sm:border-[#E2E8F0] lg:border-b-0 lg:border-r-0 sm:p-5">
+          <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-[#475569]">
             <span>State</span>
             <span className="font-mono-num">
               {latest?.haptic_active && isDeviceOnline ? "PWM ON" : "PWM OFF"}
@@ -84,23 +84,23 @@ export function LiveMetricsCards({ latest, isDeviceOnline }: LiveMetricsCardsPro
                     {stateMeta.label}
                   </span>
                 </div>
-                <p className="mt-1.5 text-xs text-[#575752]">{stateMeta.note}</p>
+                <p className="mt-1.5 text-xs text-[#475569]">{stateMeta.note}</p>
               </>
             ) : (
               <>
-                <div className="text-lg font-semibold text-[#76766F]">STANDBY</div>
-                <p className="mt-1.5 text-xs text-[#575752]">
+                <div className="text-lg font-semibold text-[#64748B]">STANDBY</div>
+                <p className="mt-1.5 text-xs text-[#475569]">
                   Menunggu paket telemetry dari perangkat.
                 </p>
               </>
             )}
           </div>
 
-          <div className="mt-4 border-t border-[#E4E4DE] pt-2.5 flex items-center justify-between text-xs">
-            <span className="text-[#575752]">Breath Pacer</span>
+          <div className="mt-4 border-t border-[#E2E8F0] pt-2.5 flex items-center justify-between text-xs">
+            <span className="text-[#475569]">Breath Pacer</span>
             <span
               className={`font-mono-num font-semibold ${
-                latest?.haptic_active && isDeviceOnline ? "text-[#D9531E]" : "text-[#76766F]"
+                latest?.haptic_active && isDeviceOnline ? "text-[#0369A1]" : "text-[#64748B]"
               }`}
             >
               {latest?.haptic_active && isDeviceOnline ? latest.breath_phase : "IDLE"}
@@ -109,26 +109,26 @@ export function LiveMetricsCards({ latest, isDeviceOnline }: LiveMetricsCardsPro
         </div>
 
         {/* Col 2: Heart Rate (BPM) */}
-        <div className="flex flex-col justify-between p-4 sm:border-b sm:border-[#E4E4DE] lg:border-b-0 sm:p-5">
-          <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-[#575752]">
+        <div className="flex flex-col justify-between p-4 sm:border-b sm:border-[#E2E8F0] lg:border-b-0 sm:p-5">
+          <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-[#475569]">
             <span>Heart Rate</span>
             <span className="font-mono-num">PPG</span>
           </div>
 
           <div className="mt-2 flex items-baseline gap-1.5">
-            <span className="font-mono-num text-4xl font-semibold tracking-tight text-[#141413]">
+            <span className="font-mono-num text-4xl font-semibold tracking-tight text-[#0F172A]">
               {latest ? latest.bpm.toFixed(1) : "--"}
             </span>
-            <span className="text-xs text-[#575752]">bpm</span>
+            <span className="text-xs text-[#475569]">bpm</span>
           </div>
 
           <div className="mt-4">
-            <div className="relative h-1.5 w-full bg-[#ECECE7]">
+            <div className="relative h-1.5 w-full bg-[#E2E8F0]">
               {latest && (
                 <>
                   <div
                     className={`h-full transition-all duration-200 ${
-                      bpmDiff !== null && bpmDiff >= 0 ? "bg-[#C81E1E]" : "bg-[#141413]"
+                      bpmDiff !== null && bpmDiff >= 0 ? "bg-[#C81E1E]" : "bg-[#0F172A]"
                     }`}
                     style={{ width: `${pct(latest.bpm, 50, 140)}%` }}
                   />
@@ -142,13 +142,13 @@ export function LiveMetricsCards({ latest, isDeviceOnline }: LiveMetricsCardsPro
               )}
             </div>
             <div className="mt-2 flex items-center justify-between text-[11px]">
-              <span className="font-mono-num text-[#575752]">
+              <span className="font-mono-num text-[#475569]">
                 Limit {latest ? `${latest.personal_threshold_bpm.toFixed(1)}` : "--"}
               </span>
               <span
                 className={`font-mono-num font-medium ${
                   bpmDiff === null
-                    ? "text-[#76766F]"
+                    ? "text-[#64748B]"
                     : bpmDiff >= 0
                       ? "text-[#C81E1E]"
                       : "text-[#15803D]"
@@ -161,46 +161,46 @@ export function LiveMetricsCards({ latest, isDeviceOnline }: LiveMetricsCardsPro
         </div>
 
         {/* Col 3: HRV (RMSSD) */}
-        <div className="flex flex-col justify-between p-4 sm:border-r sm:border-[#E4E4DE] lg:border-r-0 sm:p-5">
-          <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-[#575752]">
+        <div className="flex flex-col justify-between p-4 sm:border-r sm:border-[#E2E8F0] lg:border-r-0 sm:p-5">
+          <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-[#475569]">
             <span>HRV (RMSSD)</span>
             <span className="font-mono-num">ms</span>
           </div>
 
           <div className="mt-2 flex items-baseline gap-1.5">
-            <span className="font-mono-num text-4xl font-semibold tracking-tight text-[#141413]">
+            <span className="font-mono-num text-4xl font-semibold tracking-tight text-[#0F172A]">
               {latest ? latest.rmssd.toFixed(1) : "--"}
             </span>
-            <span className="text-xs text-[#575752]">ms</span>
+            <span className="text-xs text-[#475569]">ms</span>
           </div>
 
           <div className="mt-4">
-            <div className="relative h-1.5 w-full bg-[#ECECE7]">
+            <div className="relative h-1.5 w-full bg-[#E2E8F0]">
               {latest && (
                 <>
                   <div
                     className={`h-full transition-all duration-200 ${
-                      rmssdDiff !== null && rmssdDiff <= 0 ? "bg-[#B45309]" : "bg-[#0F766E]"
+                      rmssdDiff !== null && rmssdDiff <= 0 ? "bg-[#B45309]" : "bg-[#0E7490]"
                     }`}
                     style={{ width: `${pct(latest.rmssd, 0, 80)}%` }}
                   />
                   <div
                     aria-hidden="true"
                     title={`Personal Threshold: ${latest.personal_threshold_rmssd.toFixed(1)} ms`}
-                    className="absolute -top-1 h-3.5 w-0.5 bg-[#141413]"
+                    className="absolute -top-1 h-3.5 w-0.5 bg-[#0F172A]"
                     style={{ left: `${pct(latest.personal_threshold_rmssd, 0, 80)}%` }}
                   />
                 </>
               )}
             </div>
             <div className="mt-2 flex items-center justify-between text-[11px]">
-              <span className="font-mono-num text-[#575752]">
+              <span className="font-mono-num text-[#475569]">
                 Min {latest ? `${latest.personal_threshold_rmssd.toFixed(1)} ms` : "--"}
               </span>
               <span
                 className={`font-mono-num font-medium ${
                   rmssdDiff === null
-                    ? "text-[#76766F]"
+                    ? "text-[#64748B]"
                     : rmssdDiff <= 0
                       ? "text-[#C81E1E]"
                       : "text-[#15803D]"
@@ -214,22 +214,22 @@ export function LiveMetricsCards({ latest, isDeviceOnline }: LiveMetricsCardsPro
 
         {/* Col 4: Motion Gating (MPU6050) */}
         <div className="flex flex-col justify-between p-4 sm:p-5">
-          <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-[#575752]">
+          <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-[#475569]">
             <span>Motion Gating</span>
             <span className="font-mono-num">MPU6050</span>
           </div>
 
           <div className="mt-2 flex items-baseline justify-between gap-2">
             <div className="flex items-baseline gap-1.5">
-              <span className="font-mono-num text-4xl font-semibold tracking-tight text-[#141413]">
+              <span className="font-mono-num text-4xl font-semibold tracking-tight text-[#0F172A]">
                 {latest ? latest.accel_mag.toFixed(2) : "--"}
               </span>
-              <span className="text-xs text-[#575752]">g</span>
+              <span className="text-xs text-[#475569]">g</span>
             </div>
             <span
               className={`font-mono-num text-xs font-semibold ${
                 !latest
-                  ? "text-[#76766F]"
+                  ? "text-[#64748B]"
                   : isMoving
                     ? "text-[#0369A1]"
                     : "text-[#15803D]"
@@ -240,12 +240,12 @@ export function LiveMetricsCards({ latest, isDeviceOnline }: LiveMetricsCardsPro
           </div>
 
           <div className="mt-4">
-            <div className="relative h-1.5 w-full bg-[#ECECE7]">
+            <div className="relative h-1.5 w-full bg-[#E2E8F0]">
               {latest && (
                 <>
                   <div
                     className={`h-full transition-all duration-200 ${
-                      isMoving ? "bg-[#0369A1]" : "bg-[#575752]"
+                      isMoving ? "bg-[#0369A1]" : "bg-[#475569]"
                     }`}
                     style={{ width: `${pct(latest.accel_mag, 0, 1)}%` }}
                   />
@@ -258,7 +258,7 @@ export function LiveMetricsCards({ latest, isDeviceOnline }: LiveMetricsCardsPro
                 </>
               )}
             </div>
-            <div className="mt-2 flex items-center justify-between text-[11px] text-[#575752]">
+            <div className="mt-2 flex items-center justify-between text-[11px] text-[#475569]">
               <span className="font-mono-num">Gate 0.25g</span>
               <span>{isMoving ? "Haptik ditahan" : "Posisi diam"}</span>
             </div>

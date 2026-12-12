@@ -72,7 +72,7 @@ export async function POST(request: Request) {
     return NextResponse.json(res);
   }
 
-  const prefix = payload.is_test ? "[UJI NOTIFIKASI ASHA]" : "[PERINGATAN STRES TINGGI — ASHA]";
+  const prefix = payload.is_test ? "[UJI NOTIFIKASI ASHA]" : "[PERINGATAN STRES TINGGI ASHA]";
   const message = [
     prefix,
     `Perangkat: ${payload.device_id}`,

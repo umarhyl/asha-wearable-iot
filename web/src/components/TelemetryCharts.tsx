@@ -39,16 +39,16 @@ export function TelemetryCharts({ history, latest }: TelemetryChartsProps) {
   return (
     <section aria-label="Grafik Telemetri Langsung" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       {/* BPM Plotter */}
-      <div className="swiss-panel rounded-md p-4 sm:p-5">
-        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2 border-b border-[#E4E4DE] pb-3">
+      <div className="asha-card rounded-xl p-4 sm:p-5">
+        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2 border-b border-[#E2E8F0] pb-3">
           <div>
-            <h2 className="text-sm font-semibold text-[#141413]">Heart Rate (BPM)</h2>
-            <p className="text-[11px] text-[#575752]">
+            <h3 className="text-sm font-semibold text-[#0F172A]">Heart Rate (BPM)</h3>
+            <p className="text-[11px] text-[#475569]">
               Garis putus merah = Adaptive Personal Threshold
             </p>
           </div>
           {bpmStats && (
-            <div className="font-mono-num text-[11px] text-[#575752]">
+            <div className="font-mono-num text-[11px] text-[#475569]">
               min {bpmStats.min.toFixed(0)} &middot; avg {bpmStats.avg.toFixed(0)} &middot; max{" "}
               {bpmStats.max.toFixed(0)}
             </div>
@@ -57,33 +57,33 @@ export function TelemetryCharts({ history, latest }: TelemetryChartsProps) {
 
         <div className="h-60 w-full">
           {history.length === 0 ? (
-            <div className="swiss-well flex h-full items-center justify-center rounded text-xs text-[#575752]">
+            <div className="asha-well flex h-full items-center justify-center rounded text-xs text-[#475569]">
               Menunggu data 1 Hz dari MQTT...
             </div>
           ) : (
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={history} margin={{ top: 6, right: 12, left: -16, bottom: 0 }}>
-                <CartesianGrid stroke="#ECECE7" strokeDasharray="2 3" vertical={false} />
+                <CartesianGrid stroke="#E2E8F0" strokeDasharray="2 3" vertical={false} />
                 <XAxis
                   dataKey="timeLabel"
-                  tick={{ fill: "#76766F", fontSize: 10 }}
-                  axisLine={{ stroke: "#E4E4DE" }}
+                  tick={{ fill: "#64748B", fontSize: 10 }}
+                  axisLine={{ stroke: "#E2E8F0" }}
                   tickLine={false}
                   minTickGap={28}
                 />
                 <YAxis
                   domain={[50, 145]}
-                  tick={{ fill: "#76766F", fontSize: 10 }}
+                  tick={{ fill: "#64748B", fontSize: 10 }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <Tooltip
                   contentStyle={{
                     backgroundColor: "#FFFFFF",
-                    borderColor: "#CFCFC7",
+                    borderColor: "#CBD5E1",
                     borderRadius: "4px",
                     fontSize: "12px",
-                    color: "#141413",
+                    color: "#0F172A",
                     boxShadow: "none",
                   }}
                 />
@@ -105,7 +105,7 @@ export function TelemetryCharts({ history, latest }: TelemetryChartsProps) {
                   type="monotone"
                   dataKey="bpm"
                   name="BPM"
-                  stroke="#141413"
+                  stroke="#0F172A"
                   strokeWidth={1.8}
                   dot={false}
                   isAnimationActive={false}
@@ -117,16 +117,16 @@ export function TelemetryCharts({ history, latest }: TelemetryChartsProps) {
       </div>
 
       {/* HRV RMSSD Plotter */}
-      <div className="swiss-panel rounded-md p-4 sm:p-5">
-        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2 border-b border-[#E4E4DE] pb-3">
+      <div className="asha-card rounded-xl p-4 sm:p-5">
+        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2 border-b border-[#E2E8F0] pb-3">
           <div>
-            <h2 className="text-sm font-semibold text-[#141413]">HRV — RMSSD (ms)</h2>
-            <p className="text-[11px] text-[#575752]">
+            <h3 className="text-sm font-semibold text-[#0F172A]">HRV: RMSSD (ms)</h3>
+            <p className="text-[11px] text-[#475569]">
               Turun di bawah batas menandakan indikasi stres akut
             </p>
           </div>
           {rmssdStats && (
-            <div className="font-mono-num text-[11px] text-[#575752]">
+            <div className="font-mono-num text-[11px] text-[#475569]">
               min {rmssdStats.min.toFixed(0)} &middot; avg {rmssdStats.avg.toFixed(0)} &middot; max{" "}
               {rmssdStats.max.toFixed(0)}
             </div>
@@ -135,46 +135,46 @@ export function TelemetryCharts({ history, latest }: TelemetryChartsProps) {
 
         <div className="h-60 w-full">
           {history.length === 0 ? (
-            <div className="swiss-well flex h-full items-center justify-center rounded text-xs text-[#575752]">
+            <div className="asha-well flex h-full items-center justify-center rounded text-xs text-[#475569]">
               Menunggu data 1 Hz dari MQTT...
             </div>
           ) : (
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={history} margin={{ top: 6, right: 12, left: -16, bottom: 0 }}>
-                <CartesianGrid stroke="#ECECE7" strokeDasharray="2 3" vertical={false} />
+                <CartesianGrid stroke="#E2E8F0" strokeDasharray="2 3" vertical={false} />
                 <XAxis
                   dataKey="timeLabel"
-                  tick={{ fill: "#76766F", fontSize: 10 }}
-                  axisLine={{ stroke: "#E4E4DE" }}
+                  tick={{ fill: "#64748B", fontSize: 10 }}
+                  axisLine={{ stroke: "#E2E8F0" }}
                   tickLine={false}
                   minTickGap={28}
                 />
                 <YAxis
                   domain={[0, 80]}
-                  tick={{ fill: "#76766F", fontSize: 10 }}
+                  tick={{ fill: "#64748B", fontSize: 10 }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <Tooltip
                   contentStyle={{
                     backgroundColor: "#FFFFFF",
-                    borderColor: "#CFCFC7",
+                    borderColor: "#CBD5E1",
                     borderRadius: "4px",
                     fontSize: "12px",
-                    color: "#141413",
+                    color: "#0F172A",
                     boxShadow: "none",
                   }}
                 />
                 {rmssdLimit !== undefined && (
                   <ReferenceLine
                     y={rmssdLimit}
-                    stroke="#575752"
+                    stroke="#475569"
                     strokeWidth={1.25}
                     strokeDasharray="4 4"
                     label={{
                       value: `Min ${rmssdLimit.toFixed(0)} ms`,
                       position: "insideBottomRight",
-                      fill: "#575752",
+                      fill: "#475569",
                       fontSize: 10,
                     }}
                   />
@@ -183,7 +183,7 @@ export function TelemetryCharts({ history, latest }: TelemetryChartsProps) {
                   type="monotone"
                   dataKey="rmssd"
                   name="RMSSD (ms)"
-                  stroke="#0F766E"
+                  stroke="#0E7490"
                   strokeWidth={1.8}
                   dot={false}
                   isAnimationActive={false}

@@ -39,13 +39,13 @@ export function RecoveryAnalytics({ sessions }: RecoveryAnalyticsProps) {
     }));
 
   return (
-    <section aria-label="Analitik Recovery Delta" className="swiss-panel rounded-md p-4 sm:p-5">
-      <div className="flex flex-col gap-3 border-b border-[#E4E4DE] pb-3.5 sm:flex-row sm:items-center sm:justify-between">
+    <section aria-label="Analitik Recovery Delta" className="asha-card rounded-xl p-4 sm:p-5">
+      <div className="flex flex-col gap-3 border-b border-[#E2E8F0] pb-3.5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-sm font-semibold text-[#141413]">
+          <h3 className="text-sm font-semibold text-[#0F172A]">
             Recovery Delta &amp; Riwayat Sesi
-          </h2>
-          <p className="text-xs text-[#575752]">
+          </h3>
+          <p className="text-xs text-[#475569]">
             Perbandingan BPM dan HRV (RMSSD) sebelum vs sesudah sesi napas haptik
           </p>
         </div>
@@ -54,31 +54,31 @@ export function RecoveryAnalytics({ sessions }: RecoveryAnalyticsProps) {
           type="button"
           disabled={sessions.length === 0}
           onClick={() => downloadSessionsCsv(sessions)}
-          className="cursor-pointer self-start rounded border border-[#141413] bg-white px-3 py-1.5 text-xs font-semibold text-[#141413] transition-colors hover:bg-[#141413] hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#141413] disabled:cursor-not-allowed disabled:opacity-40 sm:self-auto"
+          className="min-h-11 cursor-pointer self-start rounded-lg border border-[#0F172A] bg-white px-3 py-1.5 lg:min-h-8 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-[#0F172A] hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#0F172A] disabled:cursor-not-allowed disabled:opacity-40 sm:self-auto"
         >
           Export CSV ({sessions.length})
         </button>
       </div>
 
       {/* Summary Row */}
-      <div className="mt-4 grid grid-cols-1 divide-y divide-[#E4E4DE] rounded border border-[#E4E4DE] bg-[#F7F7F5] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+      <div className="mt-4 grid grid-cols-1 divide-y divide-[#E2E8F0] rounded border border-[#E2E8F0] bg-[#F8FAFC] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
         <div className="p-3.5">
-          <div className="text-[11px] font-medium uppercase tracking-wider text-[#575752]">
+          <div className="text-[11px] font-medium uppercase tracking-wider text-[#475569]">
             Total Sesi
           </div>
-          <div className="font-mono-num mt-1 text-2xl font-semibold text-[#141413]">
+          <div className="font-mono-num mt-1 text-2xl font-semibold text-[#0F172A]">
             {sessions.length}
           </div>
         </div>
 
         <div className="p-3.5">
-          <div className="text-[11px] font-medium uppercase tracking-wider text-[#575752]">
+          <div className="text-[11px] font-medium uppercase tracking-wider text-[#475569]">
             Mean ΔBPM
           </div>
           <div
             className={`font-mono-num mt-1 text-2xl font-semibold ${
               sessions.length === 0
-                ? "text-[#76766F]"
+                ? "text-[#64748B]"
                 : avgDeltaBpm <= 0
                   ? "text-[#15803D]"
                   : "text-[#B45309]"
@@ -89,15 +89,15 @@ export function RecoveryAnalytics({ sessions }: RecoveryAnalyticsProps) {
         </div>
 
         <div className="p-3.5">
-          <div className="text-[11px] font-medium uppercase tracking-wider text-[#575752]">
+          <div className="text-[11px] font-medium uppercase tracking-wider text-[#475569]">
             Mean ΔRMSSD
           </div>
           <div
             className={`font-mono-num mt-1 text-2xl font-semibold ${
               sessions.length === 0
-                ? "text-[#76766F]"
+                ? "text-[#64748B]"
                 : avgDeltaRmssd >= 0
-                  ? "text-[#0F766E]"
+                  ? "text-[#0E7490]"
                   : "text-[#C81E1E]"
             }`}
           >
@@ -111,51 +111,51 @@ export function RecoveryAnalytics({ sessions }: RecoveryAnalyticsProps) {
       {/* Before vs After Bar Charts */}
       {chartData.length > 0 && (
         <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <div className="rounded border border-[#E4E4DE] bg-[#FAFAF8] p-3.5">
-            <h3 className="mb-2 text-xs font-semibold text-[#141413]">BPM: Before vs After</h3>
+          <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
+            <h3 className="mb-2 text-xs font-semibold text-[#0F172A]">BPM: Before vs After</h3>
             <div className="h-48 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData} margin={{ top: 4, right: 8, left: -18, bottom: 0 }}>
-                  <CartesianGrid stroke="#ECECE7" strokeDasharray="2 3" vertical={false} />
-                  <XAxis dataKey="name" tick={{ fill: "#76766F", fontSize: 10 }} tickLine={false} />
-                  <YAxis tick={{ fill: "#76766F", fontSize: 10 }} axisLine={false} tickLine={false} />
+                  <CartesianGrid stroke="#E2E8F0" strokeDasharray="2 3" vertical={false} />
+                  <XAxis dataKey="name" tick={{ fill: "#64748B", fontSize: 10 }} tickLine={false} />
+                  <YAxis tick={{ fill: "#64748B", fontSize: 10 }} axisLine={false} tickLine={false} />
                   <Tooltip
                     contentStyle={{
                       backgroundColor: "#FFFFFF",
-                      borderColor: "#CFCFC7",
+                      borderColor: "#CBD5E1",
                       borderRadius: "4px",
                       fontSize: "12px",
-                      color: "#141413",
+                      color: "#0F172A",
                     }}
                   />
                   <Legend wrapperStyle={{ fontSize: "11px" }} />
-                  <Bar dataKey="bpmBefore" name="Before" fill="#A8A29E" radius={[2, 2, 0, 0]} />
-                  <Bar dataKey="bpmAfter" name="After" fill="#141413" radius={[2, 2, 0, 0]} />
+                  <Bar isAnimationActive={false} dataKey="bpmBefore" name="Before" fill="#94A3B8" radius={[2, 2, 0, 0]} />
+                  <Bar isAnimationActive={false} dataKey="bpmAfter" name="After" fill="#0F172A" radius={[2, 2, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           </div>
 
-          <div className="rounded border border-[#E4E4DE] bg-[#FAFAF8] p-3.5">
-            <h3 className="mb-2 text-xs font-semibold text-[#141413]">RMSSD: Before vs After</h3>
+          <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
+            <h3 className="mb-2 text-xs font-semibold text-[#0F172A]">RMSSD: Before vs After</h3>
             <div className="h-48 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData} margin={{ top: 4, right: 8, left: -18, bottom: 0 }}>
-                  <CartesianGrid stroke="#ECECE7" strokeDasharray="2 3" vertical={false} />
-                  <XAxis dataKey="name" tick={{ fill: "#76766F", fontSize: 10 }} tickLine={false} />
-                  <YAxis tick={{ fill: "#76766F", fontSize: 10 }} axisLine={false} tickLine={false} />
+                  <CartesianGrid stroke="#E2E8F0" strokeDasharray="2 3" vertical={false} />
+                  <XAxis dataKey="name" tick={{ fill: "#64748B", fontSize: 10 }} tickLine={false} />
+                  <YAxis tick={{ fill: "#64748B", fontSize: 10 }} axisLine={false} tickLine={false} />
                   <Tooltip
                     contentStyle={{
                       backgroundColor: "#FFFFFF",
-                      borderColor: "#CFCFC7",
+                      borderColor: "#CBD5E1",
                       borderRadius: "4px",
                       fontSize: "12px",
-                      color: "#141413",
+                      color: "#0F172A",
                     }}
                   />
                   <Legend wrapperStyle={{ fontSize: "11px" }} />
-                  <Bar dataKey="rmssdBefore" name="Before" fill="#A8A29E" radius={[2, 2, 0, 0]} />
-                  <Bar dataKey="rmssdAfter" name="After" fill="#0F766E" radius={[2, 2, 0, 0]} />
+                  <Bar isAnimationActive={false} dataKey="rmssdBefore" name="Before" fill="#94A3B8" radius={[2, 2, 0, 0]} />
+                  <Bar isAnimationActive={false} dataKey="rmssdAfter" name="After" fill="#0E7490" radius={[2, 2, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -166,13 +166,13 @@ export function RecoveryAnalytics({ sessions }: RecoveryAnalyticsProps) {
       {/* Session Table */}
       <div className="mt-5 overflow-x-auto">
         {sessions.length === 0 ? (
-          <div className="swiss-well rounded p-6 text-center text-xs text-[#575752]">
+          <div className="asha-well rounded p-6 text-center text-xs text-[#475569]">
             Belum ada riwayat sesi. Sesi otomatis tersimpan begitu panduan napas haptik selesai.
           </div>
         ) : (
           <table className="w-full min-w-[660px] text-left text-xs">
             <thead>
-              <tr className="border-b border-[#141413] text-[11px] uppercase tracking-wider text-[#575752]">
+              <tr className="border-b border-[#0F172A] text-[11px] uppercase tracking-wider text-[#475569]">
                 <th className="py-2 pr-3 font-semibold">Waktu</th>
                 <th className="py-2 pr-3 font-semibold">Session ID</th>
                 <th className="py-2 pr-3 font-semibold">Trigger</th>
@@ -183,14 +183,14 @@ export function RecoveryAnalytics({ sessions }: RecoveryAnalyticsProps) {
                 <th className="py-2 font-semibold">ΔRMSSD</th>
               </tr>
             </thead>
-            <tbody className="font-mono-num divide-y divide-[#E4E4DE] text-[#141413]">
+            <tbody className="font-mono-num divide-y divide-[#E2E8F0] text-[#0F172A]">
               {sessions.map((s) => (
-                <tr key={`${s.device_id}-${s.session_id}`} className="hover:bg-[#F7F7F5]">
-                  <td className="py-2.5 pr-3 text-[#575752]">
+                <tr key={`${s.device_id}-${s.session_id}`} className="hover:bg-[#F8FAFC]">
+                  <td className="py-2.5 pr-3 text-[#475569]">
                     {new Date(s.recorded_at).toLocaleTimeString("id-ID", { hour12: false })}
                   </td>
                   <td className="py-2.5 pr-3 font-semibold">{s.session_id}</td>
-                  <td className="py-2.5 pr-3 text-[#575752]">{s.trigger_type}</td>
+                  <td className="py-2.5 pr-3 text-[#475569]">{s.trigger_type}</td>
                   <td className="py-2.5 pr-3">{s.duration_sec}s</td>
                   <td className="py-2.5 pr-3">
                     {s.bpm_before.toFixed(1)} &rarr; {s.bpm_after.toFixed(1)}
@@ -208,7 +208,7 @@ export function RecoveryAnalytics({ sessions }: RecoveryAnalyticsProps) {
                   </td>
                   <td
                     className={`py-2.5 font-semibold ${
-                      s.recovery_delta_rmssd >= 0 ? "text-[#0F766E]" : "text-[#C81E1E]"
+                      s.recovery_delta_rmssd >= 0 ? "text-[#0E7490]" : "text-[#C81E1E]"
                     }`}
                   >
                     {s.recovery_delta_rmssd > 0 ? "+" : ""}

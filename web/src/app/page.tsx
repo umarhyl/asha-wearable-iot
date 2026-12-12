@@ -1,18 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import {
-  Activity,
-  AlertTriangle,
-  Flame,
-  LayoutDashboard,
-  Radio,
-  Sliders,
-  History,
-  Menu,
-  X,
-  Volume2,
-} from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAshaMqtt } from "@/hooks/useAshaMqtt";
 import { StatusHeader } from "@/components/StatusHeader";
 import { LiveMetricsCards } from "@/components/LiveMetricsCards";
@@ -20,264 +8,252 @@ import { RadialGaugeCard } from "@/components/RadialGaugeCard";
 import { DualLineChartCard } from "@/components/DualLineChartCard";
 import { GroupedBarChartCard } from "@/components/GroupedBarChartCard";
 import { DonutChartCard } from "@/components/DonutChartCard";
+import { TelemetryCharts } from "@/components/TelemetryCharts";
 import { ControlPanel } from "@/components/ControlPanel";
 import { EscalationBanner } from "@/components/EscalationBanner";
 import { RecoveryAnalytics } from "@/components/RecoveryAnalytics";
 
-const BROKER_URL =
-  process.env.NEXT_PUBLIC_MQTT_BROKER_URL ?? "wss://broker.emqx.io:8084/mqtt";
-const TOPIC_PREFIX = process.env.NEXT_PUBLIC_MQTT_PREFIX ?? "asha-its";
-const DEFAULT_DEVICE_ID = process.env.NEXT_PUBLIC_DEVICE_ID ?? "asha-01";
+type ActiveTab = "overview" | "telemetry" | "control" | "recovery" | "alerts";
 
-type ActiveTab = "overview" | "metrics" | "control" | "recovery" | "alerts";
+const TABS: { id: ActiveTab; label: string; title: string; description: string }[] = [
+  {
+    id: "overview",
+    label: "Ringkasan",
+    title: "Ringkasan",
+    description: "Detak jantung, HRV, sesi napas, dan sebaran status dalam satu layar.",
+  },
+  {
+    id: "telemetry",
+    label: "Telemetri",
+    title: "Telemetri langsung",
+    description: "BPM dan RMSSD per paket, dibandingkan dengan ambang personal.",
+  },
+  {
+    id: "control",
+    label: "Kontrol haptik",
+    title: "Kontrol haptik",
+    description: "Kirim intensitas motor, pola napas, relaksasi, atau kalibrasi ulang ke gelang.",
+  },
+  {
+    id: "recovery",
+    label: "Recovery",
+    title: "Recovery delta",
+    description: "Perubahan BPM dan RMSSD sebelum dan sesudah tiap sesi napas haptik.",
+  },
+  {
+    id: "alerts",
+    label: "Eskalasi",
+    title: "Eskalasi alert",
+    description: "Notifikasi Telegram/Discord saat stres tinggi tidak turun.",
+  },
+];
 
-export default function Home() {
-  const [deviceId, setDeviceId] = useState(DEFAULT_DEVICE_ID);
-  const [demoMode, setDemoMode] = useState(false);
-  const [activeTab, setActiveTab] = useState<ActiveTab>("overview");
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
+export default function DashboardPage() {
   const {
+    brokerUrl,
+    prefix,
+    deviceId,
+    setDeviceId,
     brokerStatus,
     isDeviceOnline,
     latest,
     history,
     sessions,
+    demoMode,
+    setDemoMode,
     highStressSec,
+    escalationLimitSec,
     lastAlert,
     lastCommandAt,
     sendCommand,
     sendTestAlert,
-  } = useAshaMqtt({
-    brokerUrl: BROKER_URL,
-    prefix: TOPIC_PREFIX,
-    deviceId,
-    heartbeatTimeoutMs: 5000,
-    historyLimit: 90,
-    demoMode,
-  });
+  } = useAshaMqtt();
 
-  const escalationLimitSec = demoMode ? 20 : 180;
+  const [activeTab, setActiveTab] = useState<ActiveTab>("overview");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const firstNavRef = useRef<HTMLButtonElement>(null);
 
-  const navItems: { id: ActiveTab; label: string; icon: typeof LayoutDashboard }[] = [
-    { id: "overview", label: "Overview", icon: LayoutDashboard },
-    { id: "metrics", label: "Telemetry", icon: Activity },
-    { id: "control", label: "Haptic Actuator", icon: Sliders },
-    { id: "recovery", label: "Recovery Delta", icon: History },
-    { id: "alerts", label: "Alert Escalation", icon: AlertTriangle },
-  ];
+  const closeMenu = useCallback(() => {
+    setMenuOpen(false);
+    menuButtonRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    firstNavRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeMenu();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen, closeMenu]);
+
+  // Commands are not retained, so an offline device would never receive them.
+  const commandBlockedReason =
+    brokerStatus !== "connected"
+      ? "Broker MQTT belum tersambung"
+      : !isDeviceOnline
+        ? "Perangkat offline, perintah tidak akan diterima"
+        : null;
+
+  const tab = TABS.find((t) => t.id === activeTab) ?? TABS[0];
+
+  const navHint = (id: ActiveTab): string | null => {
+    if (id === "recovery" && sessions.length > 0) return String(sessions.length);
+    if (id === "alerts" && highStressSec > 0) return `${highStressSec} dtk`;
+    return null;
+  };
+
+  const controlPanel = (
+    <ControlPanel
+      disabledReason={commandBlockedReason}
+      lastCommandAt={lastCommandAt}
+      onSendCommand={sendCommand}
+    />
+  );
+  const escalation = (
+    <EscalationBanner
+      highStressSec={highStressSec}
+      escalationLimitSec={escalationLimitSec}
+      lastAlert={lastAlert}
+      onSendTestAlert={sendTestAlert}
+    />
+  );
 
   return (
-    <div className="min-h-screen bg-[#F0F5FA] text-[#0F172A] flex flex-col font-sans selection:bg-[#93C5FD]">
-      {/* Top Bar mimicking the light-blue header banner in reference */}
-      <header className="sticky top-0 z-40 bg-[#93C5FD] border-b border-[#7DD3FC] px-4 py-2.5 shadow-sm">
-        <div className="mx-auto flex max-w-7xl items-center justify-between">
-          <div className="flex items-center gap-3">
-            {/* Traffic-light / window control dots matching top-left of reference */}
-            <div className="flex items-center gap-1.5 pr-2">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#EF4444]" />
-              <span className="h-2.5 w-2.5 rounded-full bg-[#F59E0B]" />
-              <span className="h-2.5 w-2.5 rounded-full bg-[#10B981]" />
-            </div>
+    <div className="flex min-h-screen flex-col">
+      <StatusHeader
+        brokerUrl={brokerUrl}
+        prefix={prefix}
+        deviceId={deviceId}
+        onDeviceIdChange={setDeviceId}
+        brokerStatus={brokerStatus}
+        isDeviceOnline={isDeviceOnline}
+        demoMode={demoMode}
+        onDemoModeChange={setDemoMode}
+        menuOpen={menuOpen}
+        onMenuToggle={() => (menuOpen ? closeMenu() : setMenuOpen(true))}
+        menuButtonRef={menuButtonRef}
+      />
 
-            <div className="h-4 w-[1px] bg-sky-300" />
+      <div className="flex flex-1">
+        {menuOpen && (
+          <button
+            type="button"
+            aria-label="Tutup menu"
+            onClick={closeMenu}
+            className="fixed inset-0 z-30 bg-[#0F172A]/30 lg:hidden"
+          />
+        )}
 
-            <div className="flex items-center gap-2">
-              <span className="font-bold tracking-tight text-[#0F172A] text-sm sm:text-base">
-                ASHA
-              </span>
-              <span className="rounded bg-white/70 px-2 py-0.5 text-[11px] font-semibold text-[#0369A1]">
-                {deviceId}
-              </span>
-            </div>
-          </div>
-
-          {/* Quick status on top right */}
-          <div className="flex items-center gap-3">
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                isDeviceOnline
-                  ? "bg-emerald-100 text-emerald-800"
-                  : "bg-rose-100 text-rose-800"
-              }`}
-            >
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  isDeviceOnline ? "bg-emerald-500 animate-pulse" : "bg-rose-500"
-                }`}
-              />
-              {isDeviceOnline ? "Online" : "Offline (>5s)"}
-            </span>
-
-            {/* Mobile menu trigger */}
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-1.5 rounded bg-white/60 text-[#0F172A] hover:bg-white"
-              aria-label="Toggle menu"
-            >
-              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Container with Sidebar + Content Area */}
-      <div className="mx-auto flex w-full max-w-7xl flex-1 px-3 py-4 sm:px-6 sm:py-6 lg:gap-6">
-        {/* Left Vertical Navigation Bar (Matching the Blue Sidebar with horizontal stripes in reference) */}
         <aside
-          className={`fixed inset-y-0 left-0 z-30 w-56 transform bg-[#93C5FD] p-4 transition-transform duration-200 ease-in-out lg:static lg:block lg:w-48 lg:rounded-2xl lg:shadow-sm ${
-            mobileMenuOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+          id="asha-nav"
+          className={`fixed inset-y-0 left-0 z-50 w-60 overflow-y-auto bg-[var(--shell-rail)] px-3 pb-4 pt-4 lg:static lg:z-auto lg:block lg:w-52 lg:shrink-0 lg:overflow-visible lg:pt-6 ${
+            menuOpen ? "block" : "hidden"
           }`}
         >
-          <div className="flex flex-col h-full justify-between pt-14 lg:pt-0">
-            {/* Nav Slots styled with crisp white accent lines like reference sidebar */}
-            <nav className="flex flex-col gap-2" aria-label="Main Navigation">
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                const active = activeTab === item.id;
+          <div className="lg:sticky lg:top-24">
+          <button
+            type="button"
+            onClick={closeMenu}
+            className="mb-3 min-h-11 w-full rounded-lg border border-[#8FB6DD] px-3 text-left text-sm font-semibold text-[var(--ink)] hover:bg-white/45 active:bg-white/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] lg:hidden"
+          >
+            Tutup menu
+          </button>
+          <nav aria-label="Bagian dashboard">
+            <ul className="flex flex-col gap-1">
+              {TABS.map((t, i) => {
+                const active = t.id === activeTab;
+                const hint = navHint(t.id);
                 return (
-                  <button
-                    key={item.id}
-                    onClick={() => {
-                      setActiveTab(item.id);
-                      setMobileMenuOpen(false);
-                    }}
-                    className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-semibold transition-all ${
-                      active
-                        ? "bg-white text-[#0284C7] shadow-sm font-bold"
-                        : "text-[#0F172A] hover:bg-white/40"
-                    }`}
-                  >
-                    <Icon className="h-4 w-4 shrink-0" />
-                    <span>{item.label}</span>
-                  </button>
+                  <li key={t.id}>
+                    <button
+                      ref={i === 0 ? firstNavRef : undefined}
+                      type="button"
+                      aria-current={active ? "page" : undefined}
+                      onClick={() => {
+                        setActiveTab(t.id);
+                        if (menuOpen) closeMenu();
+                      }}
+                      className={`flex min-h-11 w-full items-center justify-between rounded-lg px-3 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] ${
+                        active
+                          ? "bg-white font-semibold text-[var(--action)]"
+                          : "font-medium text-[var(--ink)] hover:bg-white/45 active:bg-white/70"
+                      }`}
+                    >
+                      {t.label}
+                      {hint && (
+                        <span className="font-mono-num rounded bg-[#0F172A]/10 px-1.5 text-[11px] text-[var(--ink)]">
+                          {hint}
+                        </span>
+                      )}
+                    </button>
+                  </li>
                 );
               })}
-            </nav>
-
-            {/* Sidebar bottom indicator */}
-            <div className="rounded-xl bg-white/40 p-3 text-[11px] text-[#0369A1]">
-              <div className="font-semibold text-[#0F172A]">Broker EMQX</div>
-              <div className="truncate font-mono text-[10px] opacity-80">{brokerStatus}</div>
-            </div>
+            </ul>
+          </nav>
+          <p className="mt-6 border-t border-[#8FB6DD] px-3 pt-4 text-[11px] leading-relaxed text-[#1E293B]">
+            Prototipe IoT wellness pribadi, bukan alat diagnosis klinis.
+          </p>
           </div>
         </aside>
 
-        {/* Content Display Area */}
-        <main className="flex-1 min-w-0 flex flex-col gap-5">
-          {/* Status Sub-header for Device ID switcher and mode */}
-          <StatusHeader
-            brokerUrl={BROKER_URL}
-            prefix={TOPIC_PREFIX}
-            deviceId={deviceId}
-            onDeviceIdChange={setDeviceId}
-            brokerStatus={brokerStatus}
-            isDeviceOnline={isDeviceOnline}
-            demoMode={demoMode}
-            onDemoModeChange={setDemoMode}
-          />
+        <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8">
+          <div className="mx-auto flex max-w-6xl flex-col gap-5">
+            <div>
+              <h2 className="text-xl font-bold tracking-tight text-[var(--ink)]">{tab.title}</h2>
+              <p className="mt-0.5 text-sm text-[var(--ink-2)]">{tab.description}</p>
+            </div>
 
-          {/* TAB 1: OVERVIEW (The 4-Card Hero Grid from the reference image) */}
-          {activeTab === "overview" && (
-            <div className="flex flex-col gap-5">
-              {/* Reference 4-Card Hero Grid */}
-              <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-12">
-                {/* 1. Top-Left: Radial Semicircle Gauge (4 cols) */}
-                <div className="lg:col-span-4 min-h-[310px]">
+            {activeTab === "overview" && (
+              <>
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+                  <div className="lg:col-span-4">
+                    <RadialGaugeCard latest={latest} isDeviceOnline={isDeviceOnline} />
+                  </div>
+                  <div className="lg:col-span-8">
+                    <DualLineChartCard history={history} latest={latest} />
+                  </div>
+                  <div className="lg:col-span-8">
+                    <GroupedBarChartCard sessions={sessions} />
+                  </div>
+                  <div className="lg:col-span-4">
+                    <DonutChartCard history={history} />
+                  </div>
+                </div>
+                <LiveMetricsCards latest={latest} isDeviceOnline={isDeviceOnline} />
+              </>
+            )}
+
+            {activeTab === "telemetry" && (
+              <>
+                <LiveMetricsCards latest={latest} isDeviceOnline={isDeviceOnline} />
+                <TelemetryCharts history={history} latest={latest} />
+              </>
+            )}
+
+            {activeTab === "control" && (
+              <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+                <div className="lg:col-span-8">{controlPanel}</div>
+                <div className="lg:col-span-4">
                   <RadialGaugeCard latest={latest} isDeviceOnline={isDeviceOnline} />
                 </div>
-
-                {/* 2. Top-Right: Smooth Dual-Line Chart (8 cols) */}
-                <div className="lg:col-span-8 min-h-[310px]">
-                  <DualLineChartCard history={history} latest={latest} />
-                </div>
-
-                {/* 3. Bottom-Left: Grouped 01-06 Bar Chart (8 cols) */}
-                <div className="lg:col-span-8 min-h-[310px]">
-                  <GroupedBarChartCard sessions={sessions} />
-                </div>
-
-                {/* 4. Bottom-Right: Donut Ring Chart (4 cols) */}
-                <div className="lg:col-span-4 min-h-[310px]">
-                  <DonutChartCard
-                    history={history}
-                    currentLevel={latest?.stress_level}
-                  />
-                </div>
               </div>
+            )}
 
-              {/* Live Metric Row for immediate sensor values */}
-              <LiveMetricsCards latest={latest} isDeviceOnline={isDeviceOnline} />
+            {activeTab === "recovery" && <RecoveryAnalytics sessions={sessions} />}
 
-              {/* Quick Actions Row */}
-              <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-                <div className="lg:col-span-7">
-                  <ControlPanel
-                    disabled={!isDeviceOnline}
-                    lastCommandAt={lastCommandAt}
-                    onSendCommand={sendCommand}
-                  />
-                </div>
+            {activeTab === "alerts" && (
+              <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+                <div className="lg:col-span-7">{escalation}</div>
                 <div className="lg:col-span-5">
-                  <EscalationBanner
-                    highStressSec={highStressSec}
-                    escalationLimitSec={escalationLimitSec}
-                    lastAlert={lastAlert}
-                    onSendTestAlert={sendTestAlert}
-                  />
+                  <DonutChartCard history={history} />
                 </div>
               </div>
-            </div>
-          )}
-
-          {/* TAB 2: TELEMETRY DETAIL */}
-          {activeTab === "metrics" && (
-            <div className="flex flex-col gap-5">
-              <LiveMetricsCards latest={latest} isDeviceOnline={isDeviceOnline} />
-              <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-                <div className="lg:col-span-6">
-                  <RadialGaugeCard latest={latest} isDeviceOnline={isDeviceOnline} />
-                </div>
-                <div className="lg:col-span-6">
-                  <DonutChartCard history={history} currentLevel={latest?.stress_level} />
-                </div>
-              </div>
-              <DualLineChartCard history={history} latest={latest} />
-            </div>
-          )}
-
-          {/* TAB 3: HAPTIC CONTROL */}
-          {activeTab === "control" && (
-            <div className="flex flex-col gap-5">
-              <ControlPanel
-                isDeviceOnline={isDeviceOnline}
-                onSendCommand={sendCommand}
-              />
-              <LiveMetricsCards latest={latest} isDeviceOnline={isDeviceOnline} />
-            </div>
-          )}
-
-          {/* TAB 4: RECOVERY DELTA & SESSIONS */}
-          {activeTab === "recovery" && (
-            <div className="flex flex-col gap-5">
-              <GroupedBarChartCard sessions={sessions} />
-              <RecoveryAnalytics sessions={sessions} />
-            </div>
-          )}
-
-          {/* TAB 5: ALERTS & ESCALATION */}
-          {activeTab === "alerts" && (
-            <div className="flex flex-col gap-5">
-              <EscalationBanner
-                highStressSec={highStressSec}
-                escalationLimitSec={escalationLimitSec}
-                lastAlert={lastAlert}
-                onSendTestAlert={sendTestAlert}
-              />
-              <LiveMetricsCards latest={latest} isDeviceOnline={isDeviceOnline} />
-            </div>
-          )}
+            )}
+          </div>
         </main>
       </div>
     </div>

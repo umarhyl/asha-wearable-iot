@@ -1,125 +1,76 @@
 "use client";
 
-import React from "react";
-import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
+import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
 import type { StressLevel, TelemetryPoint } from "@/types/asha";
+import { CardHeader } from "@/components/CardHeader";
 
 interface DonutChartCardProps {
   history: TelemetryPoint[];
-  currentLevel?: StressLevel;
 }
 
-export function DonutChartCard({ history, currentLevel }: DonutChartCardProps) {
-  // Compute state distribution across the received history window
-  const counts: Record<string, number> = {
-    CALM: 0,
-    ELEVATED: 0,
-    HIGH_STRESS: 0,
-    HAPTIC_BREATHING: 0,
-  };
+const GROUPS: { key: string; label: string; color: string; levels: StressLevel[] }[] = [
+  { key: "calm", label: "Tenang", color: "#16A34A", levels: ["CALM"] },
+  { key: "tense", label: "Tegang", color: "#F43F5E", levels: ["ELEVATED", "HIGH_STRESS"] },
+  { key: "breathing", label: "Napas haptik", color: "#0369A1", levels: ["HAPTIC_BREATHING"] },
+  { key: "moving", label: "Bergerak", color: "#64748B", levels: ["ACTIVE_EXERCISE"] },
+  { key: "calibrating", label: "Kalibrasi", color: "#A16207", levels: ["CALIBRATING"] },
+];
 
-  history.forEach((pt) => {
-    if (pt.stress_level === "CALM" || pt.stress_level === "ACTIVE_EXERCISE") {
-      counts.CALM += 1;
-    } else if (pt.stress_level === "ELEVATED") {
-      counts.ELEVATED += 1;
-    } else if (pt.stress_level === "HIGH_STRESS") {
-      counts.HIGH_STRESS += 1;
-    } else if (pt.stress_level === "HAPTIC_BREATHING") {
-      counts.HAPTIC_BREATHING += 1;
-    }
-  });
-
+export function DonutChartCard({ history }: DonutChartCardProps) {
   const total = history.length;
-
-  // Colors matching the reference image palette: Teal/Cyan, Rose/Coral, Dark Slate
-  const data = [
-    {
-      name: "Calm / Baseline",
-      value: total > 0 ? counts.CALM : 65,
-      color: "#06B6D4", // Cyan matching reference ring segment
-    },
-    {
-      name: "Elevated / Stress",
-      value: total > 0 ? counts.ELEVATED + counts.HIGH_STRESS : 25,
-      color: "#FB7185", // Rose / Coral matching reference ring segment
-    },
-    {
-      name: "Intervention / Pacing",
-      value: total > 0 ? counts.HAPTIC_BREATHING : 10,
-      color: "#1E293B", // Dark Slate matching reference ring segment
-    },
-  ];
+  const rows = GROUPS.map((g) => {
+    const count = history.filter((p) => g.levels.includes(p.stress_level)).length;
+    return { ...g, count, pct: total > 0 ? Math.round((count / total) * 100) : 0 };
+  });
+  const calm = rows[0];
 
   return (
-    <div className="flex h-full flex-col justify-between rounded-xl border border-[#DCE4EC] bg-white p-5 shadow-sm">
-      <div className="flex items-center justify-between border-b border-[#F0F4F8] pb-3">
-        <div>
-          <h2 className="text-sm font-semibold text-[#1E293B]">Stress Distribution</h2>
-          <p className="text-[11px] text-[#64748B]">State occupancy in telemetry window</p>
+    <section aria-label="Sebaran status" className="asha-card flex h-full flex-col p-5">
+      <CardHeader
+        title="Sebaran status"
+        description={total > 0 ? `Dari ${total} paket terakhir` : "Belum ada paket masuk"}
+      />
+
+      <div className="relative mx-auto my-3 h-40 w-40">
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Pie
+              data={total > 0 ? rows.filter((r) => r.count > 0) : [{ key: "empty", count: 1, color: "#E2E8F0" }]}
+              dataKey="count"
+              nameKey="key"
+              innerRadius={50}
+              outerRadius={72}
+              paddingAngle={total > 0 ? 3 : 0}
+              strokeWidth={0}
+              isAnimationActive={false}
+            >
+              {(total > 0 ? rows.filter((r) => r.count > 0) : [{ key: "empty", color: "#E2E8F0" }]).map((r) => (
+                <Cell key={r.key} fill={r.color} />
+              ))}
+            </Pie>
+          </PieChart>
+        </ResponsiveContainer>
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+          <span className="font-mono-num text-xl font-semibold text-[var(--ink)]">
+            {total > 0 ? `${calm.pct}%` : "--"}
+          </span>
+          <span className="text-[11px] text-[var(--ink-3)]">tenang</span>
         </div>
-        <span className="font-mono text-xs font-medium text-[#64748B]">
-          {total} pts
-        </span>
       </div>
 
-      <div className="my-auto flex flex-col items-center justify-center">
-        <div className="relative h-44 w-44">
-          <ResponsiveContainer width="100%" height="100%">
-            <PieChart>
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: "#FFFFFF",
-                  borderColor: "#E2E8F0",
-                  borderRadius: "8px",
-                  fontSize: "12px",
-                  color: "#0F172A",
-                  boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)",
-                }}
-              />
-              {/* Donut ring matching bottom right of reference */}
-              <Pie
-                data={data}
-                innerRadius={52}
-                outerRadius={74}
-                paddingAngle={4}
-                dataKey="value"
-                strokeWidth={0}
-                isAnimationActive={false}
-              >
-                {data.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={entry.color} />
-                ))}
-              </Pie>
-            </PieChart>
-          </ResponsiveContainer>
-          {/* Center hole text */}
-          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-            <span className="font-mono text-lg font-bold text-[#0F172A]">
-              {total > 0 ? Math.round((counts.CALM / total) * 100) : 75}%
-            </span>
-            <span className="text-[10px] uppercase tracking-wider text-[#64748B]">
-              Calm Ratio
-            </span>
+      <dl className="mt-auto divide-y divide-[var(--line)] border-t border-[var(--line)] text-xs">
+        {rows.map((r) => (
+          <div key={r.key} className="flex items-center justify-between py-1.5">
+            <dt className="flex items-center gap-2 text-[var(--ink-2)]">
+              <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: r.color }} />
+              {r.label}
+            </dt>
+            <dd className="font-mono-num text-[var(--ink)]">
+              {total > 0 ? `${r.pct}%` : "--"}
+            </dd>
           </div>
-        </div>
-      </div>
-
-      {/* Legend items */}
-      <div className="grid grid-cols-3 gap-2 border-t border-[#F0F4F8] pt-3 text-[11px]">
-        <div className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-[#06B6D4]" />
-          <span className="text-[#64748B] truncate">Tenang</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-[#FB7185]" />
-          <span className="text-[#64748B] truncate">Stres</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-[#1E293B]" />
-          <span className="text-[#64748B] truncate">Napas</span>
-        </div>
-      </div>
-    </div>
+        ))}
+      </dl>
+    </section>
   );
 }

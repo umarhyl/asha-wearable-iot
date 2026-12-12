@@ -17,7 +17,7 @@ const ibmPlexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ASHA — Biometric & Haptic Telemetry",
+  title: "ASHA · Monitor Biometrik & Haptik",
   description:
     "Live PPG heart rate, HRV (RMSSD), MPU6050 motion gating, resonant breathing control, and recovery delta log.",
 };
