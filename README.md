@@ -4,7 +4,7 @@ Final Project mata kuliah Internet of Things, Teknologi Informasi ITS.
 
 ASHA adalah prototipe gelang IoT berbasis ESP32-C3 Mini (OLED 0.42") yang membaca BPM dan HRV (RMSSD) lewat sensor MAX30102, lalu menyaring gerakan tubuh pakai MPU6050 supaya kenaikan detak jantung saat jalan atau olahraga tidak dianggap stres. Kalau stres terdeteksi saat posisi diam, dua motor getar koin langsung memandu napas ritmis 4 detik tarik dan 6 detik hembus, sementara datanya dikirim real-time lewat MQTT ke web dashboard.
 
-Catatan: alat ini hanya prototipe pemantau indikator stres dan bantu relaksasi, bukan alat diagnosis medis.
+Catatan: alat ini hanya prototipe pemantau indikator stres dan bantu relaksasi, bukan alat diagnosis medis. 
 
 ## Struktur Folder
 
