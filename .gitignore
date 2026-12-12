@@ -19,9 +19,6 @@ firmware/.pio/
 firmware/.vscode/
 firmware/include/secrets.h
 
-# Skema schematic: generator lokal, hanya PNG hasilnya yang di-commit
-hardware/cad/asha_schematic.py
-
 # OS / IDE / Logs
 .DS_Store
 Thumbs.db
