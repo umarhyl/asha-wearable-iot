@@ -11,7 +11,7 @@ Catatan: alat ini hanya prototipe pemantau indikator stres dan bantu relaksasi, 
 - `firmware/` : kode ESP32-C3 (PlatformIO / Arduino C++), termasuk versi Wokwi di `firmware/wokwi-web/`
 - `web/` : dashboard Next.js (live monitor MQTT WebSocket, kontrol motor getar, riwayat sesi, alert Telegram/Discord)
 - `scripts/mock-publisher/` : script Node.js untuk simulasi payload MQTT kalau hardware sedang tidak dicolok
-- `hardware/` : desain 3D casing (`.stl`, `.step`, `.glb`, `.scad`, script CAD) dan `PRINT_SETTINGS.md`
+- `hardware/` : desain casing kotak versi M (`enclosure/`: `.3mf`, `.stl`, `.step`, `PRINT_SETTINGS.md`), skema wiring (`wiring/`), dan script CAD (`cad/`)
 - `docs/` : tinjauan pustaka dan 52 referensi IEEE (`ASHA_Literature_Review.md`), slide progress, dan video simulasi rangkaian
 - `PROJECT_SPEC.md` : spesifikasi lengkap, RAB, dan skenario pengujian
 
@@ -82,7 +82,7 @@ Buka folder `firmware/` di VS Code dengan ekstensi PlatformIO.
 
 ### 4. Casing 3D Print
 
-File siap cetak (`.stl`) dan file CAD mentah (`.step`) ada di `hardware/enclosure/`. Detail ukuran dan setting slicer FDM ada di `hardware/enclosure/PRINT_SETTINGS.md`.
+File siap cetak (`.3mf`/`.stl`) dan file CAD mentah (`.step`) ada di `hardware/enclosure/`. Detail ukuran dan setting slicer FDM ada di `hardware/enclosure/PRINT_SETTINGS.md`. Skema wiring dan urutan pasang ada di `hardware/wiring/`.
 
 ## Topik MQTT
 

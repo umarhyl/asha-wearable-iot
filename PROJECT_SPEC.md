@@ -169,7 +169,7 @@ Ketiga perangkat utama (OLED 0.42" onboard, `MAX30102`, dan `MPU6050`) berkomuni
 - **Aktuator Haptik:** Dua motor getar koin 3V diletakkan pada cerukan tipis di sisi dalam casing agar denyutan lembut langsung terasa di kulit tanpa suara berisik.
 
 ### 7.2 Spesifikasi Desain Casing 3D Print (FDM — Cetak di Lab)
-- **Dimensi Final CAD:** Rongga dalam `42,0 mm x 30,0 mm x 16,4 mm`, dimensi luar bodi `46,0 mm x 34,0 mm x 19,8 mm` (cetak FDM, nozzle 0,4 mm, tersedia di `hardware/enclosure/*.stl` dan `*.step`). Disesuaikan agar tumpukan 3 lapis nyata (motor 1030 + LiPo 500mAh + MPU6050/TP4056 + ESP32-C3) benar-benar muat rapat.
+- **Dimensi Final CAD:** Casing kotak versi M, rongga dalam `48,5 mm x 44,2 mm`, dimensi luar bodi `52,5 mm x 48,2 mm x 20,7 mm` termasuk bantalan sensor 1 mm (cetak FDM PETG, tersedia di `hardware/enclosure/*.3mf`, `*.stl` dan `*.step`). Tutup geser tanpa baut, tanpa sekat, komponen dilem; celah komponen 0,8 mm per sisi.
 - **Material Filamen:** PLA+ hitam *matte* atau PETG hitam.
 - **Susunan Bertumpuk (3 Lapisan):**
   - *Lapisan Bawah:* Jendela optik `MAX30102` (atau lubang keluar kabel silikon jari jika pakai cincin), cerukan tipis 2 motor getar koin 3V, dan ruang baterai LiPo 500mAh.

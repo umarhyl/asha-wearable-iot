@@ -1,26 +1,45 @@
-# Panduan Cetak 3D Casing Gelang ASHA (FDM)
+# ASHA casing — desain final (kotak, versi M)
 
-File desain di folder ini:
-- **`asha_case.scad`** — Sumber CAD parametrik (OpenSCAD). Semua ukuran bisa diubah lewat variabel di bagian atas file jika ukuran fisik komponen hasil ukur jangka sorong berbeda.
-- **`asha_case_bottom.stl`** — Bodi bawah gelang (kupingan strap `21 mm`, jendela optik `MAX30102`, cerukan 2x motor koin `1030`, lubang USB-C `TP4056`, lubang tombol, celah saklar ON/OFF, dan 4 tiang baut M2).
-- **`asha_case_top_lid.stl`** — Tutup atas (jendela OLED 0.42", bibir pengunci, rel dudukan `ESP32-C3`, dan 4 lubang baut M2).
+Casing kotak 52,5 × 48,2 × 20,7 mm (tanpa kaki tali), tutup geser masuk dari sisi siku dengan klik pengunci, tanpa baut, tanpa sekat. Komponen dipasang pakai lem tembak.
 
-## Dimensi Casing
-- **Ruang Dalam (Cavity):** `42,0 × 30,0 × 15,8 mm` *(disesuaikan dari target 16 mm luar pada spek awal agar tumpukan 3 lapis nyata: motor 1030 3 mm + LiPo 500mAh ~6 mm + ESP32-C3 5,2 mm + kabel benar-benar muat dan tutup bisa rapat).*
-- **Dimensi Luar Bodi:** `46,0 × 34,0 × 19,2 mm` *(+ kupingan strap 21 mm untuk tali nylon velcro 20 mm).*
-- **Toleransi FDM:** `+0,35 mm` pada jendela OLED, port USB-C, tombol, saklar, dan sambungan tutup.
+## Isi folder `hardware/`
 
-## Pengaturan Slicer yang Disarankan (Cura / PrusaSlicer / Bambu Studio)
-| Parameter | Nilai Disarankan |
-| :--- | :--- |
-| **Material** | PLA+ Hitam *Matte* atau PETG Hitam |
-| **Nozzle / Layer Height** | `0,4 mm` / `0,20 mm` |
-| **Wall Loops (Perimeters)** | `3–4` (terutama agar palang strap `3,2 mm` kuat) |
-| **Infill** | `40% – 50%` (Gyroid atau Grid) |
-| **Orientasi Cetak** | **Bottom:** lantai bawah menempel bed. **Top Lid:** permukaan luar tutup menempel bed (rel & bibir menghadap atas). |
-| **Support** | **Top Lid:** tanpa support. **Bottom:** `Touching Buildplate` ringan untuk bagian bawah kupingan strap / lubang samping (opsional, *bridging* kecil umumnya sudah aman). |
+| File | Isi |
+|---|---|
+| `enclosure/asha_case_print_plate.3mf` / `.stl` | badan + tutup dalam satu plat, siap cetak |
+| `enclosure/asha_case_body.step` | badan casing (file CAD) |
+| `enclosure/asha_case_lid.step` | tutup geser (file CAD) |
+| `enclosure/images/asha_case_body_top.png`, `asha_case_body_bottom.png` | render badan casing dari atas dan bawah. Dibuat sebelum lubang USB-C dilebarkan; file `.3mf`/`.stl`/`.step` adalah versi final. |
+| `enclosure/images/asha_component_layout.png` | tata letak komponen (opsi A2) |
+| `wiring/asha_wiring_guide.pdf` | panduan wiring lengkap (gabungan 3 gambar di bawah) |
+| `wiring/asha_wiring_1_placement.png` | peta penempatan komponen dan jalur kabel per lapis |
+| `wiring/asha_wiring_2_schematic.png` | skema rangkaian |
+| `wiring/asha_wiring_3_checklist.png` | daftar 20 sambungan + urutan pasang |
+| `cad/asha_case.py` | sumber CAD casing (build123d) |
+| `cad/asha_wiring.py` | pembuat gambar wiring (matplotlib) |
+| `cad/asha_component_layout.py` | pembuat gambar tata letak (matplotlib) |
 
-## Checklist Wajib Sebelum Cetak Final
-1. Ukur panjang, lebar, dan tebal **baterai LiPo 500mAh** aktual yang datang. Jika panjang > `41 mm` atau lebar > `29 mm`, ubah `inner_l` / `inner_w` di `asha_case.scad`.
-2. Cek hasil tes PPG Hari 3: jika memakai **cincin jari** untuk `MAX30102`, celah kabel di sisi `-Y` sudah tersedia (`use_finger_cable_slot = true`).
-3. Cetak *test-fit* v1 dulu, masukkan semua komponen tanpa lem, pastikan posisi OLED, USB-C `TP4056`, tombol, dan saklar sejajar sebelum revisi/cetak final.
+## Cetak
+
+- Badan: lantai di bawah, support "on build plate only" untuk bantalan sensor.
+- Tutup: muka di bawah, tanpa support.
+- PETG, layer 0,2 mm, infill 20%.
+
+## Ukuran penting
+
+- Celah komponen 0,8 mm per sisi; celah tutup geser 0,4 mm.
+- Sensor MAX30102: papan 21 (searah tali) × 16 (searah lengan), lubang chip 4,3 × 6,6, bantalan 1 mm.
+- Motor Ø10: lubang tembus Ø8,4 dengan bibir penahan 0,6 mm.
+- Dinding sisi tangan: lubang push button Ø4,4, celah saklar, lubang USB-C (cas TP4056) dengan celah 0,8 mm.
+- Dinding di depan push button dan saklar ditipiskan jadi 1 mm.
+- Layar OLED: jendela 9 × 12,5 di tengah tutup.
+
+## Ubah desain
+
+Parameter ada di bagian atas `hardware/cad/asha_case.py` (`fit`, `pocket_clearance`, `motor_hole_d`, dll.).
+Build ulang dengan CLI `cad` (build123d): `cad run asha_case.py`.
+
+## Status
+
+Sudah lolos cek tabrakan komponen, cek cetak (FDM PETG), dan simulasi geser tutup. **Belum dicetak.**
+Posisi titik pin di gambar wiring masih perkiraan: solder berdasarkan tulisan di papan.
