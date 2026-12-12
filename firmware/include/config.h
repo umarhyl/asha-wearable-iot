@@ -45,6 +45,11 @@ constexpr uint32_t BUTTON_DEBOUNCE_MS         = 50;
 constexpr uint32_t BUTTON_HOLD_CALIBRATE_MS   = 3000;   // Tahan 3 detik = kalibrasi
 constexpr uint32_t STRESS_SUSTAIN_MS          = 8000;   // Stres stabil 8 detik sebelum auto-haptik
 constexpr uint32_t DEFAULT_SESSION_SEC        = 90;     // 1.5 menit panduan napas 4-6
+constexpr uint32_t POST_EXERCISE_HOLDOFF_MS   = 150000; // 2.5 menit pemulihan HR/HRV setelah bergerak: belum deteksi stres
+constexpr uint32_t AUTO_SESSION_COOLDOWN_MS   = 240000; // 4 menit jeda sebelum sesi OTOMATIS berikutnya
+constexpr uint32_t POST_SESSION_SETTLE_MS     = 20000;  // ukur BPM/RMSSD "sesudah" 20 s setelah motor berhenti
+constexpr float ADAPTIVE_THRESHOLD_STEP       = 0.2f;   // geser ambang 20% ke arah bacaan saat tombol ditekan
+constexpr float ADAPTIVE_MIN_BPM_ABOVE_BASE   = 4.0f;   // ambang BPM tidak boleh turun di bawah baseline + 4
 constexpr uint32_t WIFI_RETRY_INTERVAL_MS     = 10000;
 constexpr uint32_t MQTT_RETRY_INTERVAL_MS     = 5000;
 

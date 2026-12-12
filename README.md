@@ -8,9 +8,8 @@ Catatan: alat ini hanya prototipe pemantau indikator stres dan bantu relaksasi, 
 
 ## Struktur Folder
 
-- `firmware/` : kode ESP32-C3 (PlatformIO / Arduino C++), termasuk versi Wokwi di `firmware/wokwi-web/`
+- `firmware/` : kode ESP32-C3 (PlatformIO / Arduino C++)
 - `web/` : dashboard Next.js (live monitor MQTT WebSocket, kontrol motor getar, riwayat sesi, alert Telegram/Discord)
-- `scripts/mock-publisher/` : script Node.js untuk simulasi payload MQTT kalau hardware sedang tidak dicolok
 - `hardware/` : desain casing kotak versi M (`enclosure/`: `.3mf`, `.stl`, `.step`, `PRINT_SETTINGS.md`), skema wiring (`wiring/`), dan script CAD (`cad/`)
 - `docs/` : tinjauan pustaka dan 52 referensi IEEE (`ASHA_Literature_Review.md`), slide progress, dan video simulasi rangkaian
 - `PROJECT_SPEC.md` : spesifikasi lengkap, RAB, dan skenario pengujian
@@ -60,27 +59,14 @@ Isi dashboard dibagi lewat sidebar kiri (di HP lewat tombol **Menu**):
 
 Kolom **Device** di header menentukan gelang mana yang dipantau (default `asha-01`). Tombol di sebelahnya mengganti batas eskalasi antara 20 detik (mode demo, bawaan) dan 180 detik.
 
-### 2. Simulasi Data Tanpa Hardware (Opsional)
-
-```bash
-cd scripts/mock-publisher
-npm install
-npm run demo
-```
-
-Mode lain yang tersedia: `npm run escalation` dan `npm run interactive`. Mock memakai device `asha-01`, sama dengan default dashboard. Untuk device lain, jalankan `node index.js --device=nama-device` lalu isi nama yang sama di kolom **Device** dashboard.
-
-### 3. Firmware ESP32-C3
+### 2. Firmware ESP32-C3
 
 Buka folder `firmware/` di VS Code dengan ekstensi PlatformIO.
 
 1. Copy `firmware/include/secrets.example.h` menjadi `firmware/include/secrets.h`, lalu isi `WIFI_SSID` dan `WIFI_PASSWORD`.
-2. Pilih environment di `platformio.ini`:
-   - `esp32c3` untuk membaca sensor MAX30102 dan MPU6050 fisik.
-   - `esp32c3_mock` untuk tes Wi-Fi, OLED, dan MQTT tanpa sensor terpasang.
-3. Build dan upload (serial monitor `115200`).
+2. Build dan upload environment `esp32c3` (serial monitor `115200`).
 
-### 4. Casing 3D Print
+### 3. Casing 3D Print
 
 File siap cetak (`.3mf`/`.stl`) dan file CAD mentah (`.step`) ada di `hardware/enclosure/`. Detail ukuran dan setting slicer FDM ada di `hardware/enclosure/PRINT_SETTINGS.md`. Skema wiring dan urutan pasang ada di `hardware/wiring/`.
 

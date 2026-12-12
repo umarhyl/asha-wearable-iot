@@ -63,21 +63,6 @@ static void pollButton(uint32_t nowMs) {
   }
 }
 
-#ifdef MOCK_SENSORS
-static void pollSerialMockCommands(uint32_t nowMs) {
-  while (Serial.available()) {
-    char c = static_cast<char>(Serial.read());
-    if (c >= '0' && c <= '4') {
-      sensors.setMockScenario(static_cast<uint8_t>(c - '0'));
-    } else if (c == 's' || c == 'S') {
-      stateMachine.onShortButtonPress(nowMs, sensors.reading());
-    } else if (c == 'l' || c == 'L') {
-      stateMachine.onLongButtonPress(nowMs);
-    }
-  }
-}
-#endif
-
 void setup() {
   // 80 MHz hemat baterai LiPo sambil tetap mendukung Wi-Fi penuh
   setCpuFrequencyMhz(80);
@@ -100,9 +85,6 @@ void loop() {
   const uint32_t nowMs = millis();
 
   pollButton(nowMs);
-#ifdef MOCK_SENSORS
-  pollSerialMockCommands(nowMs);
-#endif
 
   // Seluruh pipeline lokal (sensor -> state machine -> PWM haptik -> OLED) berjalan tanpa blocking jaringan
   sensors.update(nowMs, stateMachine.state());

@@ -3,32 +3,17 @@
 #include <math.h>
 #include "config.h"
 
-#ifndef MOCK_SENSORS
   #include <MAX30105.h>
   static MAX30105 particleSensor;
-#endif
 
 void SensorManager::begin() {
-#ifdef MOCK_SENSORS
-  reading_.bpm = DEFAULT_BASELINE_BPM;
-  reading_.rmssd = DEFAULT_BASELINE_RMSSD;
-  reading_.accelMag = 0.03f;
-  reading_.ppgValid = true;
-  reading_.mpuOk = true;
-  reading_.maxOk = true;
-  reading_.fingerDetected = true;
-  reading_.lastBeatMs = 0;
-  Serial.println("[SENS] MOCK_SENSORS mode aktif (ketik 0=auto 1=calm 2=exercise 3=elev 4=stress)");
-#else
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
   Wire.setClock(400000);
   initMax30102();
   initMpu6050();
-#endif
 }
 
 void SensorManager::initMax30102() {
-#ifndef MOCK_SENSORS
   if (!particleSensor.begin(Wire, I2C_SPEED_FAST, I2C_ADDR_MAX30102)) {
     Serial.println("[SENS] MAX30102 tidak terdeteksi di 0x57!");
     reading_.maxOk = false;
@@ -41,11 +26,9 @@ void SensorManager::initMax30102() {
   particleSensor.setPulseAmplitudeIR(0x28);
   reading_.maxOk = true;
   Serial.println("[SENS] MAX30102 siap (0x57)");
-#endif
 }
 
 void SensorManager::initMpu6050() {
-#ifndef MOCK_SENSORS
   Wire.beginTransmission(I2C_ADDR_MPU6050);
   Wire.write(0x6B);  // PWR_MGMT_1
   Wire.write(0x00);  // Wake up MPU6050
@@ -62,11 +45,9 @@ void SensorManager::initMpu6050() {
 
   reading_.mpuOk = true;
   Serial.println("[SENS] MPU6050 siap (0x68)");
-#endif
 }
 
 void SensorManager::updateMpu6050() {
-#ifndef MOCK_SENSORS
   if (!reading_.mpuOk) return;
   Wire.beginTransmission(I2C_ADDR_MPU6050);
   Wire.write(0x3B);  // ACCEL_XOUT_H
@@ -85,11 +66,9 @@ void SensorManager::updateMpu6050() {
   float mag = sqrtf(ax * ax + ay * ay + az * az);
   float dyn = fabsf(mag - 1.0f);
   reading_.accelMag = 0.80f * reading_.accelMag + 0.20f * dyn;
-#endif
 }
 
 void SensorManager::recordIbi(float ibiMs) {
-#ifndef MOCK_SENSORS
   if (ibiCount_ >= 3) {
     uint8_t prevIdx = (ibiHead_ + IBI_BUF_SIZE - 1) % IBI_BUF_SIZE;
     float prevIbi = ibiBuf_[prevIdx];
@@ -108,13 +87,9 @@ void SensorManager::recordIbi(float ibiMs) {
   ibiHead_ = (ibiHead_ + 1) % IBI_BUF_SIZE;
   if (ibiCount_ < IBI_BUF_SIZE) ibiCount_++;
   recomputeHrv();
-#else
-  (void)ibiMs;
-#endif
 }
 
 void SensorManager::recomputeHrv() {
-#ifndef MOCK_SENSORS
   if (ibiCount_ < 4) return;
   float sumIbi = 0.0f;
   for (uint8_t i = 0; i < ibiCount_; i++) {
@@ -137,11 +112,9 @@ void SensorManager::recomputeHrv() {
   reading_.bpm = constrain(bpm, 40.0f, 190.0f);
   reading_.rmssd = constrain(rmssd, 5.0f, 150.0f);
   reading_.ppgValid = true;
-#endif
 }
 
 void SensorManager::updateMax30102(uint32_t nowMs) {
-#ifndef MOCK_SENSORS
   if (!reading_.maxOk) return;
   particleSensor.check();
 
@@ -211,71 +184,14 @@ void SensorManager::updateMax30102(uint32_t nowMs) {
   if (lastBeatMs_ > 0 && (nowMs - lastBeatMs_ > 3500)) {
     reading_.ppgValid = false;
   }
-#else
-  (void)nowMs;
-#endif
 }
 
-#ifdef MOCK_SENSORS
-void SensorManager::setMockScenario(uint8_t scenario) {
-  mockScenario_ = scenario;
-  Serial.printf("[SENS] Mock scenario -> %u\n", scenario);
-}
-#endif
 
 void SensorManager::update(uint32_t nowMs, SystemState currentState) {
-#ifdef MOCK_SENSORS
-  if (nowMs - lastMockMs_ < 200) return;
-  lastMockMs_ = nowMs;
-
-  float targetBpm = 75.0f;
-  float targetRmssd = 43.0f;
-  float targetAcc = 0.03f;
-
-  if (currentState == STATE_HAPTIC_BREATHING) {
-    // Simulasikan pemulihan fisiologis bertahap saat napas 4-6 aktif
-    targetBpm = 77.0f;
-    targetRmssd = 40.0f;
-    targetAcc = 0.03f;
-  } else if (currentState == STATE_CALIBRATING) {
-    targetBpm = 74.0f;
-    targetRmssd = 44.0f;
-    targetAcc = 0.02f;
-  } else {
-    uint8_t effective = mockScenario_;
-    if (effective == 0) {
-      uint32_t cycle = (nowMs / 1000) % 42;
-      if (cycle < 10) effective = 1;       // CALM
-      else if (cycle < 20) effective = 2;  // ACTIVE_EXERCISE
-      else if (cycle < 27) effective = 3;  // ELEVATED
-      else effective = 4;                  // HIGH_STRESS
-    }
-    if (effective == 2) {
-      targetBpm = 118.0f; targetRmssd = 25.0f; targetAcc = 0.62f;
-    } else if (effective == 3) {
-      targetBpm = 88.0f;  targetRmssd = 32.0f; targetAcc = 0.04f;
-    } else if (effective == 4) {
-      targetBpm = 99.0f;  targetRmssd = 22.0f; targetAcc = 0.04f;
-    }
-  }
-
-  float wave = sinf(static_cast<float>(nowMs) * 0.0025f);
-  reading_.bpm += (targetBpm + wave * 1.4f - reading_.bpm) * 0.15f;
-  reading_.rmssd += (targetRmssd - wave * 1.6f - reading_.rmssd) * 0.15f;
-  reading_.accelMag += (targetAcc + fabsf(wave) * 0.04f - reading_.accelMag) * 0.35f;
-  reading_.ppgValid = true;
-  reading_.fingerDetected = true;
-
-  uint32_t beatPeriodMs = static_cast<uint32_t>(60000.0f / max(40.0f, reading_.bpm));
-  if (reading_.lastBeatMs == 0 || (nowMs - reading_.lastBeatMs >= beatPeriodMs)) {
-    reading_.lastBeatMs = nowMs;
-  }
-#else
   (void)currentState;
   updateMax30102(nowMs);
   if (nowMs - lastMpuMs_ >= MPU_SAMPLE_INTERVAL_MS) {
     lastMpuMs_ = nowMs;
     updateMpu6050();
   }
-#endif
 }

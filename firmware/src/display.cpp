@@ -168,7 +168,7 @@ void DisplayManager::update(
   if (!ready_ || (nowMs - lastDrawMs_ < DISPLAY_INTERVAL_MS)) return;
   lastDrawMs_ = nowMs;
 
-  // Tangkap event detak baru dari MAX30102 / mock
+  // Tangkap event detak baru dari MAX30102
   if (sensor.lastBeatMs != 0 && sensor.lastBeatMs != seenBeatMs_) {
     seenBeatMs_ = sensor.lastBeatMs;
     animBeatMs_ = nowMs;

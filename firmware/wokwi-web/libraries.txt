@@ -1,3 +1,0 @@
-U8g2
-PubSubClient
-ArduinoJson

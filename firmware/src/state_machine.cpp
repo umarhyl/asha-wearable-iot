@@ -11,6 +11,9 @@ void AshaStateMachine::begin() {
   motionState_ = MOTION_STILL;
   highStressSinceMs_ = 0;
   sessionReady_ = false;
+  lastMotionMs_ = 0;
+  lastSessionEndMs_ = 0;
+  settling_ = false;
 }
 
 void AshaStateMachine::loadFromNvs() {
@@ -64,6 +67,8 @@ void AshaStateMachine::startCalibration(uint32_t nowMs) {
 
 void AshaStateMachine::startHapticSession(
     uint32_t nowMs, TriggerType trigger, const SensorReading& sensor) {
+  // Sesi sebelumnya masih menunggu nilai "sesudah": tutup dulu pakai bacaan sekarang
+  if (settling_) finalizePendingSession(sensor);
   state_ = STATE_HAPTIC_BREATHING;
   sessionStartMs_ = nowMs;
   activeTrigger_ = trigger;
@@ -74,43 +79,94 @@ void AshaStateMachine::startHapticSession(
                 triggerTypeToStr(trigger), sessionBpmBefore_, sessionRmssdBefore_);
 }
 
+void AshaStateMachine::endHapticSession(uint32_t nowMs, const SensorReading& sensor, bool record) {
+  lastSessionEndMs_ = nowMs;
+  highStressSinceMs_ = 0;
+  state_ = STATE_CALM;
+  if (!record) {
+    Serial.println("[SM] Sesi dihentikan < 10 s, tidak dicatat");
+    return;
+  }
+
+  profile_.sessionCounter++;
+  snprintf(pendingSession_.sessionId, sizeof(pendingSession_.sessionId),
+           "sess-%03lu", static_cast<unsigned long>(profile_.sessionCounter));
+  pendingSession_.triggerType = activeTrigger_;
+  pendingSession_.durationSec = static_cast<uint16_t>((nowMs - sessionStartMs_) / 1000UL);
+  pendingSession_.bpmBefore = sessionBpmBefore_;
+  pendingSession_.rmssdBefore = sessionRmssdBefore_;
+  saveProfileToNvs();
+
+  // Bacaan saat ini diambil selagi motor bergetar di samping sensor -> simpan sebagai cadangan,
+  // nilai "sesudah" yang dipakai diambil setelah motor diam POST_SESSION_SETTLE_MS.
+  sessionBpmAtEnd_ = sensor.bpm;
+  sessionRmssdAtEnd_ = sensor.rmssd;
+  settling_ = true;
+  settleUntilMs_ = nowMs + POST_SESSION_SETTLE_MS;
+  Serial.printf("[SM] Sesi %s selesai, menunggu %lu s untuk nilai sesudah\n",
+                pendingSession_.sessionId, static_cast<unsigned long>(POST_SESSION_SETTLE_MS / 1000UL));
+}
+
+void AshaStateMachine::finalizePendingSession(const SensorReading& sensor) {
+  // Pakai bacaan setelah motor diam; kalau sensor sedang lepas, kembali ke bacaan saat sesi berakhir
+  const bool fresh = sensor.ppgValid;
+  pendingSession_.bpmAfter = fresh ? sensor.bpm : sessionBpmAtEnd_;
+  pendingSession_.rmssdAfter = fresh ? sensor.rmssd : sessionRmssdAtEnd_;
+  pendingSession_.recoveryDeltaBpm = pendingSession_.bpmAfter - pendingSession_.bpmBefore;
+  pendingSession_.recoveryDeltaRmssd = pendingSession_.rmssdAfter - pendingSession_.rmssdBefore;
+  settling_ = false;
+  sessionReady_ = true;
+  Serial.printf("[SM] Hasil %s%s: dBPM=%.1f dRMSSD=%.1f\n",
+                pendingSession_.sessionId, fresh ? "" : " (cadangan)",
+                pendingSession_.recoveryDeltaBpm, pendingSession_.recoveryDeltaRmssd);
+}
+
+void AshaStateMachine::adaptThresholdTowards(const SensorReading& sensor) {
+  // Belajar hanya dari bacaan valid saat diam, dan hanya bila bacaan memang di atas kondisi normal
+  // (BPM > baseline / RMSSD < baseline). Ambang hanya digeser ke arah lebih peka, 20% per tekan,
+  // dan tidak pernah melewati baseline, supaya tekan tombol saat tenang tidak merusak ambang.
+  if (!sensor.ppgValid || sensor.accelMag >= MOTION_GATING_THRESHOLD_G) return;
+  bool changed = false;
+
+  if (sensor.bpm > profile_.baselineBpm && sensor.bpm < profile_.thresholdBpm) {
+    const float floorBpm = profile_.baselineBpm + ADAPTIVE_MIN_BPM_ABOVE_BASE;
+    float next = profile_.thresholdBpm - ADAPTIVE_THRESHOLD_STEP * (profile_.thresholdBpm - sensor.bpm);
+    next = max(next, floorBpm);
+    if (next < profile_.thresholdBpm) {
+      profile_.thresholdBpm = next;
+      changed = true;
+    }
+  }
+
+  if (sensor.rmssd < profile_.baselineRmssd && sensor.rmssd > profile_.thresholdRmssd) {
+    const float capRmssd = min(profile_.baselineRmssd * 0.95f, THRESHOLD_RMSSD_MAX);
+    float next = profile_.thresholdRmssd + ADAPTIVE_THRESHOLD_STEP * (sensor.rmssd - profile_.thresholdRmssd);
+    next = min(next, capRmssd);
+    if (next > profile_.thresholdRmssd) {
+      profile_.thresholdRmssd = next;
+      changed = true;
+    }
+  }
+
+  if (changed) {
+    saveProfileToNvs();
+    Serial.printf("[SM] Adaptive threshold updated: BPM=%.1f RMSSD=%.1f\n",
+                  profile_.thresholdBpm, profile_.thresholdRmssd);
+  }
+}
+
 void AshaStateMachine::onLongButtonPress(uint32_t nowMs) {
   startCalibration(nowMs);
 }
 
 void AshaStateMachine::onShortButtonPress(uint32_t nowMs, const SensorReading& sensor) {
   if (state_ == STATE_HAPTIC_BREATHING) {
-    // Tekan singkat saat sesi berjalan -> hentikan manual dan tetap catat jika sudah > 10s
-    uint32_t elapsedSec = (nowMs - sessionStartMs_) / 1000;
-    if (elapsedSec >= 10) {
-      profile_.sessionCounter++;
-      snprintf(pendingSession_.sessionId, sizeof(pendingSession_.sessionId),
-               "sess-%03lu", static_cast<unsigned long>(profile_.sessionCounter));
-      pendingSession_.triggerType = activeTrigger_;
-      pendingSession_.durationSec = static_cast<uint16_t>(elapsedSec);
-      pendingSession_.bpmBefore = sessionBpmBefore_;
-      pendingSession_.bpmAfter = sensor.bpm;
-      pendingSession_.rmssdBefore = sessionRmssdBefore_;
-      pendingSession_.rmssdAfter = sensor.rmssd;
-      pendingSession_.recoveryDeltaBpm = sensor.bpm - sessionBpmBefore_;
-      pendingSession_.recoveryDeltaRmssd = sensor.rmssd - sessionRmssdBefore_;
-      sessionReady_ = true;
-      saveProfileToNvs();
-    }
-    state_ = STATE_CALM;
+    // Tekan singkat saat sesi berjalan -> hentikan manual; dicatat jika sudah >= 10 s
+    endHapticSession(nowMs, sensor, (nowMs - sessionStartMs_) / 1000UL >= 10);
     return;
   }
 
-  // Adaptive learning: geser ambang batas personal menuju pembacaan saat user merasa cemas
-  if (sensor.ppgValid && sensor.accelMag < MOTION_GATING_THRESHOLD_G) {
-    profile_.thresholdBpm = constrain((profile_.thresholdBpm + sensor.bpm) * 0.5f, 70.0f, 130.0f);
-    profile_.thresholdRmssd =
-        constrain((profile_.thresholdRmssd + sensor.rmssd) * 0.5f, THRESHOLD_RMSSD_MIN, THRESHOLD_RMSSD_MAX);
-    saveProfileToNvs();
-    Serial.printf("[SM] Adaptive threshold updated: BPM=%.1f RMSSD=%.1f\n",
-                  profile_.thresholdBpm, profile_.thresholdRmssd);
-  }
-
+  adaptThresholdTowards(sensor);
   startHapticSession(nowMs, TRIGGER_MANUAL, sensor);
 }
 
@@ -154,7 +210,15 @@ SessionResult AshaStateMachine::consumeSession() {
 }
 
 void AshaStateMachine::update(uint32_t nowMs, const SensorReading& sensor) {
+  if (settling_ && static_cast<int32_t>(nowMs - settleUntilMs_) >= 0) {
+    finalizePendingSession(sensor);
+  }
+
   motionState_ = (sensor.accelMag >= MOTION_GATING_THRESHOLD_G) ? MOTION_MOVING : MOTION_STILL;
+  // Getaran motor sendiri bisa terbaca MPU, jadi gerak selama sesi haptik tidak dihitung
+  if (motionState_ == MOTION_MOVING && state_ != STATE_HAPTIC_BREATHING) {
+    lastMotionMs_ = nowMs;
+  }
 
   if (state_ == STATE_CALIBRATING) {
     if (sensor.ppgValid && motionState_ == MOTION_STILL &&
@@ -186,30 +250,21 @@ void AshaStateMachine::update(uint32_t nowMs, const SensorReading& sensor) {
   if (state_ == STATE_HAPTIC_BREATHING) {
     uint32_t durationMs = static_cast<uint32_t>(settings_.sessionDurationSec) * 1000UL;
     if (nowMs - sessionStartMs_ >= durationMs) {
-      profile_.sessionCounter++;
-      snprintf(pendingSession_.sessionId, sizeof(pendingSession_.sessionId),
-               "sess-%03lu", static_cast<unsigned long>(profile_.sessionCounter));
-      pendingSession_.triggerType = activeTrigger_;
-      pendingSession_.durationSec = settings_.sessionDurationSec;
-      pendingSession_.bpmBefore = sessionBpmBefore_;
-      pendingSession_.bpmAfter = sensor.bpm;
-      pendingSession_.rmssdBefore = sessionRmssdBefore_;
-      pendingSession_.rmssdAfter = sensor.rmssd;
-      pendingSession_.recoveryDeltaBpm = sensor.bpm - sessionBpmBefore_;
-      pendingSession_.recoveryDeltaRmssd = sensor.rmssd - sessionRmssdBefore_;
-      sessionReady_ = true;
-      saveProfileToNvs();
-      Serial.printf("[SM] Sesi selesai (%s): ΔBPM=%.1f ΔRMSSD=%.1f\n",
-                    pendingSession_.sessionId,
-                    pendingSession_.recoveryDeltaBpm,
-                    pendingSession_.recoveryDeltaRmssd);
-      state_ = STATE_CALM;
+      endHapticSession(nowMs, sensor, true);
     }
     return;
   }
 
   // Motion Gating: aktivitas fisik menahan deteksi stres & intervensi haptik
   if (motionState_ == MOTION_MOVING) {
+    state_ = STATE_ACTIVE_EXERCISE;
+    highStressSinceMs_ = 0;
+    return;
+  }
+
+  // Masa pemulihan: HR masih tinggi & HRV masih rendah beberapa menit setelah bergerak,
+  // jadi deteksi stres ditahan dan status tetap ACTIVE_EXERCISE (bukan HIGH_STRESS).
+  if (lastMotionMs_ != 0 && nowMs - lastMotionMs_ < POST_EXERCISE_HOLDOFF_MS) {
     state_ = STATE_ACTIVE_EXERCISE;
     highStressSinceMs_ = 0;
     return;
@@ -225,12 +280,15 @@ void AshaStateMachine::update(uint32_t nowMs, const SensorReading& sensor) {
       (sensor.bpm >= profile_.thresholdBpm) && (sensor.rmssd <= profile_.thresholdRmssd);
   const bool elevatedNow =
       (sensor.bpm >= profile_.thresholdBpm - 5.0f) || (sensor.rmssd <= profile_.thresholdRmssd + 4.0f);
+  const bool autoCooldownOver =
+      lastSessionEndMs_ == 0 || (nowMs - lastSessionEndMs_ >= AUTO_SESSION_COOLDOWN_MS);
 
   if (highStressNow) {
     state_ = STATE_HIGH_STRESS;
     if (highStressSinceMs_ == 0) {
       highStressSinceMs_ = nowMs;
-    } else if (nowMs - highStressSinceMs_ >= STRESS_SUSTAIN_MS) {
+    } else if (nowMs - highStressSinceMs_ >= STRESS_SUSTAIN_MS && autoCooldownOver) {
+      // Saat masa jeda, status tetap HIGH_STRESS (dashboard bisa eskalasi) tapi motor belum diulang
       startHapticSession(nowMs, TRIGGER_AUTO, sensor);
     }
   } else if (elevatedNow) {
