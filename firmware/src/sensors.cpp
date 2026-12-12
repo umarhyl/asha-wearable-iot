@@ -173,7 +173,9 @@ void SensorManager::processIrSample(uint32_t ir, uint32_t nowMs) {
   if (ir < PPG_FINGER_IR_THRESHOLD) {
     reading_.ppgValid = false;
     reading_.fingerDetected = false;
-    resetPpgState(static_cast<float>(ir));
+    // DC 0 = filter diisi ulang dari sampel pertama saat sensor menempel lagi. Kalau diisi nilai
+    // "tidak menempel", lompatan ke level kulit terbaca sebagai satu detak raksasa yang macet.
+    resetPpgState(0.0f);
     ibiCount_ = 0;
     ibiHead_ = 0;
     ibiRejectStreak_ = 0;
@@ -214,6 +216,14 @@ void SensorManager::processIrSample(uint32_t ir, uint32_t nowMs) {
     }
   }
   if (candMs_ < 0.0 && x < trough_) trough_ = x;
+
+  // Kandidat yang tidak terkonfirmasi dalam 1,5 s (mis. lonjakan karena gerak/geser sensor)
+  // dibuang, dan acuan lembah dimulai ulang supaya deteksi tidak macet.
+  const double nowSampleMs = static_cast<double>(sampleIndex_) * static_cast<double>(PPG_FIFO_PERIOD_MS);
+  if (candMs_ >= 0.0 && nowSampleMs - candMs_ > 1500.0) {
+    candMs_ = -1.0;
+    trough_ = x;
+  }
 
   if (candMs_ >= 0.0 && candVal_ - x >= 0.4f * candRise_) {
     const double peakSampleMs = candMs_;
