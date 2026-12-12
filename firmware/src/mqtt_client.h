@@ -25,7 +25,6 @@ class AshaMqttClient {
       BreathPhase phase);
 
   bool publishSession(const SessionResult& session);
-  bool publishPpgDebug(const char* payload);
 
   bool isWifiConnected() const;
   bool isMqttConnected() const;
@@ -39,7 +38,6 @@ class AshaMqttClient {
   char topicTelemetry_[96] = {0};
   char topicSession_[96] = {0};
   char topicCommand_[96] = {0};
-  char topicPpgDebug_[96] = {0};
 
   uint32_t lastWifiAttemptMs_ = 0;
   uint32_t lastMqttAttemptMs_ = 0;

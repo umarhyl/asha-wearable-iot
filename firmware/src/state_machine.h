@@ -40,9 +40,6 @@ class AshaStateMachine {
   void saveSettingsToNvs();
   void startCalibration(uint32_t nowMs);
   void startHapticSession(uint32_t nowMs, TriggerType trigger, const SensorReading& sensor);
-  void endHapticSession(uint32_t nowMs, const SensorReading& sensor, bool record);
-  void finalizePendingSession(const SensorReading& sensor);
-  void adaptThresholdTowards(const SensorReading& sensor);
 
   SystemState state_ = STATE_CALM;
   MotionState motionState_ = MOTION_STILL;
@@ -63,13 +60,4 @@ class AshaStateMachine {
   float sessionRmssdBefore_ = 0.0f;
   bool sessionReady_ = false;
   SessionResult pendingSession_{};
-
-  uint32_t lastMotionMs_ = 0;      // terakhir kali tangan terdeteksi bergerak (0 = belum pernah)
-  uint32_t lastSessionEndMs_ = 0;  // akhir sesi haptik terakhir (0 = belum pernah)
-
-  // Sesi yang sudah selesai tapi menunggu POST_SESSION_SETTLE_MS agar nilai "sesudah" bebas getaran motor
-  bool settling_ = false;
-  uint32_t settleUntilMs_ = 0;
-  float sessionBpmAtEnd_ = 0.0f;
-  float sessionRmssdAtEnd_ = 0.0f;
 };

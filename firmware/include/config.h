@@ -45,11 +45,6 @@ constexpr uint32_t BUTTON_DEBOUNCE_MS         = 50;
 constexpr uint32_t BUTTON_HOLD_CALIBRATE_MS   = 3000;   // Tahan 3 detik = kalibrasi
 constexpr uint32_t STRESS_SUSTAIN_MS          = 8000;   // Stres stabil 8 detik sebelum auto-haptik
 constexpr uint32_t DEFAULT_SESSION_SEC        = 90;     // 1.5 menit panduan napas 4-6
-constexpr uint32_t POST_EXERCISE_HOLDOFF_MS   = 150000; // 2.5 menit pemulihan HR/HRV setelah bergerak: belum deteksi stres
-constexpr uint32_t AUTO_SESSION_COOLDOWN_MS   = 240000; // 4 menit jeda sebelum sesi OTOMATIS berikutnya
-constexpr uint32_t POST_SESSION_SETTLE_MS     = 20000;  // ukur BPM/RMSSD "sesudah" 20 s setelah motor berhenti
-constexpr float ADAPTIVE_THRESHOLD_STEP       = 0.2f;   // geser ambang 20% ke arah bacaan saat tombol ditekan
-constexpr float ADAPTIVE_MIN_BPM_ABOVE_BASE   = 4.0f;   // ambang BPM tidak boleh turun di bawah baseline + 4
 constexpr uint32_t WIFI_RETRY_INTERVAL_MS     = 10000;
 constexpr uint32_t MQTT_RETRY_INTERVAL_MS     = 5000;
 
@@ -61,28 +56,9 @@ constexpr float DEFAULT_THRESHOLD_RMSSD       = 30.0f;  // ~72% dari baseline RM
 constexpr float THRESHOLD_RMSSD_MIN           = 18.0f;
 constexpr float THRESHOLD_RMSSD_MAX           = 50.0f;
 constexpr float MOTION_GATING_THRESHOLD_G     = 0.25f;
-constexpr uint32_t PPG_FINGER_IR_THRESHOLD    = 30000;  // IR mentah di bawah ini = sensor tidak menempel kulit
+constexpr uint32_t PPG_FINGER_IR_THRESHOLD    = 30000;
 constexpr float PPG_FIFO_PERIOD_MS            = 10.0f;  // 400 Hz internal / 4x avg = 100 Hz FIFO efektif
-constexpr float IBI_ARTIFACT_DIFF_RATIO       = 0.25f;  // Tolak IBI yang beda >25% dari rata-rata IBI terakhir
-
-// PPG pergelangan: sinyal jauh lebih lemah dari jari, jadi arus LED IR diatur otomatis (AGC)
-// supaya level DC berada di tengah rentang ADC 18-bit (0..262143).
-constexpr uint8_t PPG_IR_AMP_START            = 0x60;   // ~19 mA
-constexpr uint8_t PPG_IR_AMP_MIN              = 0x10;
-constexpr uint8_t PPG_IR_AMP_MAX              = 0xFF;   // 50 mA
-constexpr uint8_t PPG_IR_AMP_STEP             = 0x10;
-constexpr float PPG_DC_TARGET_LOW             = 70000.0f;
-constexpr float PPG_DC_TARGET_HIGH            = 200000.0f;
-constexpr uint32_t PPG_AGC_INTERVAL_MS        = 2000;
-constexpr uint32_t PPG_MIN_REFRACTORY_MS      = 300;    // jeda minimal antar detak (maks ~200 BPM)
-constexpr uint32_t PPG_NO_BEAT_TIMEOUT_MS     = 3500;   // tanpa detak valid selama ini = sinyal hilang
-// Gerbang kualitas sinyal: BPM/RMSSD hanya dipakai kalau denyutnya teratur (autokorelasi 8 s)
-// dan BPM dari hitungan detak cocok dengan BPM dari autokorelasi. Mencegah stres palsu dari noise.
-constexpr float PPG_SQI_MIN                   = 0.6f;
-constexpr float PPG_BPM_AGREE_RATIO           = 0.15f;
-// Debug: kirim IR mentah 100 Hz (100 sampel/paket) ke topic <prefix>/<device>/ppgdebug.
-// Matikan (false) setelah sinyal pergelangan beres agar hemat bandwidth.
-constexpr bool PPG_DEBUG_STREAM               = true;
+constexpr float IBI_ARTIFACT_DIFF_RATIO       = 0.25f;  // Tolak lonjakan IBI >25% (filter artefak/ektopik)
 
 // Konfigurasi LEDC PWM motor getar
 constexpr int HAPTIC_PWM_CHANNEL              = 0;

@@ -44,7 +44,6 @@ struct SensorReading {
   bool maxOk;
   bool fingerDetected;
   uint32_t lastBeatMs;
-  float signalQuality = 0.0f;  // 0..1, keteraturan denyut (autokorelasi 8 s); rendah = noise/kontak buruk
 };
 
 struct PersonalProfile {

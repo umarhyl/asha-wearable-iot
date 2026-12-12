@@ -114,13 +114,6 @@ void loop() {
         phase);
   }
 
-  if (PPG_DEBUG_STREAM && sensors.ppgDebugReady()) {
-    static char ppgDebugBuf[1200];
-    if (sensors.formatPpgDebug(ppgDebugBuf, sizeof(ppgDebugBuf)) > 0) {
-      mqttClient.publishPpgDebug(ppgDebugBuf);
-    }
-  }
-
   display.update(
       nowMs,
       stateMachine.state(),

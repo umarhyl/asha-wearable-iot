@@ -23,7 +23,6 @@ void AshaMqttClient::begin(CommandHandler onCommand) {
   snprintf(topicTelemetry_, sizeof(topicTelemetry_), "%s/%s/telemetry", MQTT_PREFIX, DEVICE_ID);
   snprintf(topicSession_, sizeof(topicSession_), "%s/%s/session", MQTT_PREFIX, DEVICE_ID);
   snprintf(topicCommand_, sizeof(topicCommand_), "%s/%s/command", MQTT_PREFIX, DEVICE_ID);
-  snprintf(topicPpgDebug_, sizeof(topicPpgDebug_), "%s/%s/ppgdebug", MQTT_PREFIX, DEVICE_ID);
 
   WiFi.mode(WIFI_STA);
   // 11 dBm menjaga sinyal Wi-Fi stabil di jaringan kampus tanpa lonjakan arus setinggi default 20 dBm
@@ -34,8 +33,8 @@ void AshaMqttClient::begin(CommandHandler onCommand) {
   lastWifiAttemptMs_ = millis();
 
   mqtt.setServer(MQTT_HOST, MQTT_PORT);
-  // Default buffer PubSubClient hanya 256 byte; telemetry butuh ~512, paket debug PPG ~900
-  mqtt.setBufferSize(PPG_DEBUG_STREAM ? 1280 : 512);
+  // Default buffer PubSubClient hanya 256 byte; perlu >= 512 untuk payload JSON telemetry penuh
+  mqtt.setBufferSize(512);
   mqtt.setCallback(AshaMqttClient::rawCallback);
 
   Serial.printf("[NET] WiFi non-blocking dimulai -> %s | MQTT -> %s:%d\n",
@@ -158,11 +157,6 @@ bool AshaMqttClient::publishSession(const SessionResult& session) {
   size_t len = serializeJson(doc, out, sizeof(out));
   if (len == 0 || len >= sizeof(out)) return false;
   return mqtt.publish(topicSession_, out);
-}
-
-bool AshaMqttClient::publishPpgDebug(const char* payload) {
-  if (!mqtt.connected() || payload == nullptr || payload[0] == '\0') return false;
-  return mqtt.publish(topicPpgDebug_, payload);
 }
 
 void AshaMqttClient::rawCallback(char* topic, uint8_t* payload, unsigned int length) {
