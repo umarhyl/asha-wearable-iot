@@ -92,6 +92,23 @@ Rangkuman lengkap 52 jurnal terverifikasi beserta tabel komparasi *related work*
 
 Daya nirkabel memakai baterai LiPo 3.7V 500mAh ke `TP4056` (`B+`/`B-`), lalu `OUT+` lewat saklar geser ON/OFF ke `V5` dan motor. Pastikan saklar baterai selalu di posisi OFF saat colok USB-C ke ESP32-C3.
 
+<p align="center">
+  <img src="hardware/wiring/asha_wiring_2_schematic.png" width="640" alt="Skema wiring ASHA">
+</p>
+
+Skema wiring lengkap (penempatan komponen, skema, dan checklist pasang) ada di `hardware/wiring/` (`asha_wiring_guide.pdf`).
+
+## Casing 3D Print
+
+Casing kotak versi M, cetak FDM PETG/PLA+, tutup geser tanpa baut. Dimensi luar `52,5 mm x 48,2 mm x 20,7 mm` dengan rongga dalam `48,5 mm x 44,2 mm`.
+
+<p align="center">
+  <img src="hardware/enclosure/images/asha_case_body_top.png" width="420" alt="Casing ASHA tampak atas">
+  <img src="hardware/enclosure/images/asha_component_layout.png" width="420" alt="Tata letak komponen di dalam casing">
+</p>
+
+File siap cetak (`.3mf`/`.stl`) dan file CAD mentah (`.step`) ada di `hardware/enclosure/`. Detail ukuran dan setting slicer FDM ada di `hardware/enclosure/PRINT_SETTINGS.md`.
+
 ## Cara Menjalankan
 
 ### 1. Web Dashboard
@@ -121,10 +138,6 @@ Buka folder `firmware/` di VS Code dengan ekstensi PlatformIO.
 
 1. Copy `firmware/include/secrets.example.h` menjadi `firmware/include/secrets.h`, lalu isi `WIFI_SSID` dan `WIFI_PASSWORD`.
 2. Build dan upload environment `esp32c3` (serial monitor `115200`).
-
-### 3. Casing 3D Print
-
-File siap cetak (`.3mf`/`.stl`) dan file CAD mentah (`.step`) ada di `hardware/enclosure/`. Detail ukuran dan setting slicer FDM ada di `hardware/enclosure/PRINT_SETTINGS.md`. Skema wiring dan urutan pasang ada di `hardware/wiring/`.
 
 ## Topik MQTT
 
