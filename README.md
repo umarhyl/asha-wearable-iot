@@ -87,16 +87,18 @@ Rangkuman lengkap 52 jurnal terverifikasi beserta tabel komparasi *related work*
 | OLED 0.42" Onboard (`0x3C`) | `GPIO 5` (SDA), `GPIO 6` (SCL) | Default board |
 | MAX30102 (`0x57`) | `V3`, `GND`, `GPIO 5` (SDA), `GPIO 6` (SCL) | Bus I2C paralel |
 | GY-521 MPU6050 (`0x68`) | `V3`, `GND`, `GPIO 5` (SDA), `GPIO 6` (SCL) | Urutan pin SCL/SDA kebalik dari MAX30102 |
-| 2x Motor Getar Koin 3V | `GPIO 4` (PWM) -> R `1k` -> `2N2222` + dioda `1N4148` | Daya motor dari `V5` / `OUT+` baterai |
+| 2x Motor Getar Koin 3V | `GPIO 4` (PWM) -> R `1k` -> `2N2222` + dioda `1N4148` | Motor di antara `VBAT_SW` dan kolektor `2N2222` (low-side switch) |
 | Tombol Kalibrasi | `GPIO 3` dan `GND` | `INPUT_PULLUP`, tekan singkat = trigger/adapt, tahan 3 detik = kalibrasi |
 
-Daya nirkabel memakai baterai LiPo 3.7V 500mAh ke `TP4056` (`B+`/`B-`), lalu `OUT+` lewat saklar geser ON/OFF ke `V5` dan motor. Pastikan saklar baterai selalu di posisi OFF saat colok USB-C ke ESP32-C3.
+Daya nirkabel memakai baterai LiPo 3.7V 500mAh ke `TP4056` (`B+`/`B-`), lalu `OUT+` lewat saklar geser ON/OFF ke `V5` dan motor.
+
+> **Catatan penting:** setelah saklar, pin `V5` ESP32-C3 dialiri **tegangan baterai 3,7–4,2 V**, bukan 5 V. Net ini di skema dinamai `VBAT_SW`. Board ESP32-C3 umumnya masih berjalan pada rentang itu, tetapi tetap cek datasheet board yang dipakai. Pastikan juga saklar baterai di posisi OFF saat colok USB-C ke ESP32-C3.
 
 <p align="center">
-  <img src="hardware/wiring/asha_wiring_2_schematic.png" width="640" alt="Skema wiring ASHA">
+  <img src="hardware/wiring/asha_schematic.png" width="760" alt="Skema rangkaian ASHA">
 </p>
 
-Skema wiring lengkap (penempatan komponen, skema, dan checklist pasang) ada di `hardware/wiring/` (`asha_wiring_guide.pdf`).
+Skema rangkaian di atas memakai simbol baku dan penamaan net (`BAT+`, `OUT+`, `VBAT_SW`, `3V3`, `SDA`, `SCL`, `BTN`, `MOTOR_CTRL`, `MOTOR_NEG`). Peta penempatan komponen, urutan pasang, dan checklist solder ada di `hardware/wiring/` (`asha_wiring_guide.pdf`).
 
 ## Casing 3D Print
 
