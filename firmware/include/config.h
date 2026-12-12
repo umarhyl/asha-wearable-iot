@@ -61,9 +61,21 @@ constexpr float DEFAULT_THRESHOLD_RMSSD       = 30.0f;  // ~72% dari baseline RM
 constexpr float THRESHOLD_RMSSD_MIN           = 18.0f;
 constexpr float THRESHOLD_RMSSD_MAX           = 50.0f;
 constexpr float MOTION_GATING_THRESHOLD_G     = 0.25f;
-constexpr uint32_t PPG_FINGER_IR_THRESHOLD    = 30000;
+constexpr uint32_t PPG_FINGER_IR_THRESHOLD    = 30000;  // IR mentah di bawah ini = sensor tidak menempel kulit
 constexpr float PPG_FIFO_PERIOD_MS            = 10.0f;  // 400 Hz internal / 4x avg = 100 Hz FIFO efektif
-constexpr float IBI_ARTIFACT_DIFF_RATIO       = 0.25f;  // Tolak lonjakan IBI >25% (filter artefak/ektopik)
+constexpr float IBI_ARTIFACT_DIFF_RATIO       = 0.25f;  // Tolak IBI yang beda >25% dari rata-rata IBI terakhir
+
+// PPG pergelangan: sinyal jauh lebih lemah dari jari, jadi arus LED IR diatur otomatis (AGC)
+// supaya level DC berada di tengah rentang ADC 18-bit (0..262143).
+constexpr uint8_t PPG_IR_AMP_START            = 0x60;   // ~19 mA
+constexpr uint8_t PPG_IR_AMP_MIN              = 0x10;
+constexpr uint8_t PPG_IR_AMP_MAX              = 0xFF;   // 50 mA
+constexpr uint8_t PPG_IR_AMP_STEP             = 0x10;
+constexpr float PPG_DC_TARGET_LOW             = 70000.0f;
+constexpr float PPG_DC_TARGET_HIGH            = 200000.0f;
+constexpr uint32_t PPG_AGC_INTERVAL_MS        = 2000;
+constexpr uint32_t PPG_MIN_REFRACTORY_MS      = 300;    // jeda minimal antar detak (maks ~200 BPM)
+constexpr uint32_t PPG_NO_BEAT_TIMEOUT_MS     = 3500;   // tanpa detak valid selama ini = sinyal hilang
 
 // Konfigurasi LEDC PWM motor getar
 constexpr int HAPTIC_PWM_CHANNEL              = 0;
