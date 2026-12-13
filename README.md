@@ -4,7 +4,7 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3-06B6D4?logo=tailwindcss&logoColor=white)
 ![ESP32-C3](https://img.shields.io/badge/ESP32--C3-RISC--V-E7352C)
-![PlatformIO](https://img.shields.io/badge/PlatformIO-Arduino-FF7F00?logo=platformio&logoColor=white)
+![PlatformIO](https://img.shields.io/badge/PlatformIO-ESP32--C3-FF7F00?logo=platformio&logoColor=white)
 ![MQTT](https://img.shields.io/badge/MQTT-over_WebSocket-660066?logo=mqtt&logoColor=white)
 
 Final Project mata kuliah Internet of Things, Teknologi Informasi ITS.
@@ -17,7 +17,7 @@ Catatan: alat ini hanya prototipe pemantau indikator stres dan bantu relaksasi, 
 
 ## Struktur Folder
 
-- `firmware/` : kode ESP32-C3 (PlatformIO / Arduino C++), langsung membaca sensor asli (tanpa mode mock/simulasi)
+- `firmware/` : kode ESP32-C3 Mini OLED (PlatformIO, C++), langsung membaca sensor asli (tanpa mode mock/simulasi)
 - `web/` : dashboard Next.js (live monitor MQTT WebSocket, kontrol motor getar, riwayat sesi, alert Telegram/Discord)
 - `hardware/` : desain casing kotak versi M (`enclosure/`: `.3mf`, `.stl`, `.step`, `PRINT_SETTINGS.md`), skema wiring (`wiring/`), dan script CAD (`cad/`)
 - `docs/` : tinjauan pustaka dan 52 referensi IEEE (`ASHA_Literature_Review.md`), slide progress, video simulasi rangkaian, dan tangkapan layar dashboard (`images/`)
