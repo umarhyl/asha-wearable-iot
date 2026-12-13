@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Referensi ilmiah ASHA</title>
+<meta name="claude:search" content="Halaman referensi untuk poster ASHA, gelang IoT pemantau stres dengan napas haptik. Berisi 8 rujukan kunci dengan penjelasan satu kalimat, lalu daftar pustaka lengkap 52 jurnal dengan tautan DOI dan kolom pencarian. Mirip halaman daftar pustaka atau literature review untuk dibuka lewat QR code.">
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: satu kolom sempit untuk HP. Ringkasan alasan desain dulu, daftar pustaka lengkap di bawah. */
+:root {
+  --bg: #f4f7f7;
+  --surface: #ffffff;
+  --fg: #14282c;
+  --muted: #55696d;
+  --line: #d6e0e1;
+  --accent: #0d6e74;
+  --accent-soft: #dcefef;
+  --pulse: #d9593d;
+  --font-display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1a1c; --surface: #152427; --fg: #e4eeee; --muted: #9bb0b2;
+    --line: #264045; --accent: #5cc4c9; --accent-soft: #17383b; --pulse: #f08a70;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1a1c; --surface: #152427; --fg: #e4eeee; --muted: #9bb0b2;
+  --line: #264045; --accent: #5cc4c9; --accent-soft: #17383b; --pulse: #f08a70;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 56px;
+}
+.wrap { max-width: 680px; margin: 0 auto; }
+a { color: var(--accent); text-underline-offset: 2px; }
+a:focus-visible, input:focus-visible { outline: 3px solid var(--pulse); outline-offset: 2px; }
+
+header { margin-bottom: 28px; }
+.eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+h1 { font-family: var(--font-display); font-size: clamp(28px, 8vw, 40px); line-height: 1.1; margin: 6px 0 10px; text-wrap: balance; }
+.lead { color: var(--muted); margin: 0; max-width: 56ch; }
+.pulse { display: block; width: 100%; height: 36px; margin-top: 18px; }
+.pulse path { fill: none; stroke: var(--pulse); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+nav.jump { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 28px; }
+nav.jump a { font-size: 14px; font-weight: 500; text-decoration: none; padding: 8px 14px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+
+h2 { font-family: var(--font-display); font-size: 22px; margin: 0 0 4px; }
+.sub { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
+
+.key { list-style: none; margin: 0 0 40px; padding: 0; display: grid; gap: 12px; }
+.key li { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+.tag { display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+.claim { margin: 0 0 8px; font-weight: 500; }
+.cite { margin: 0; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+.num { font-variant-numeric: tabular-nums; font-family: var(--font-display); color: var(--pulse); font-weight: 700; }
+
+.search { width: 100%; font: inherit; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--fg); margin-bottom: 8px; }
+.count { font-size: 13px; color: var(--muted); margin: 0 0 12px; }
+ol.refs { list-style: none; margin: 0; padding: 0; }
+ol.refs li { display: grid; grid-template-columns: 2.4em minmax(0, 1fr); gap: 4px 6px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 14px; }
+ol.refs .n { color: var(--muted); font-variant-numeric: tabular-nums; }
+ol.refs .t { overflow-wrap: anywhere; }
+ol.refs .doi { display: inline-block; margin-top: 3px; font-size: 13px; }
+.empty { color: var(--muted); padding: 16px 0; }
+footer { margin-top: 36px; font-size: 13px; color: var(--muted); }
+</style>
+</head>
+
+<body>
+<div class="wrap">
+<header>
+  <div class="eyebrow">ASHA · Adaptive Stress &amp; Haptic Assistant</div>
+  <h1>Dasar ilmiah di balik ASHA</h1>
+  <p class="lead">Delapan jurnal yang paling menentukan desain gelang ini, masing-masing dengan alasannya. Daftar lengkap 52 publikasi ada di bagian bawah.</p>
+  <svg class="pulse" viewBox="0 0 400 36" preserveAspectRatio="none" aria-hidden="true"><path d="M0 18 H120 L132 18 L142 4 L154 32 L164 10 L172 18 H240 L252 18 L262 6 L274 30 L284 12 L292 18 H400"/></svg>
+</header>
+
+<nav class="jump" aria-label="Lompat ke bagian">
+  <a href="#kunci">8 rujukan kunci</a>
+  <a href="#lengkap">Daftar pustaka (52)</a>
+</nav>
+
+<section id="kunci">
+  <h2>Rujukan kunci</h2>
+  <p class="sub">Dari masalah sampai arsitektur, dalam urutan perancangan.</p>
+  <ul class="key" id="key"></ul>
+</section>
+
+<section id="lengkap">
+  <h2>Daftar pustaka lengkap</h2>
+  <p class="sub">Format IEEE. Ketuk DOI untuk membuka artikel aslinya.</p>
+  <input id="q" class="search" type="search" placeholder="Cari penulis, judul, atau tahun" aria-label="Cari referensi" autocomplete="off">
+  <p class="count" id="count"></p>
+  <ol class="refs" id="refs"></ol>
+</section>
+
+<footer>
+  Prototipe non-medis. Sumber: Landasan Teori, Tinjauan Pustaka, dan Daftar Referensi ASHA (repositori umarhyl/asha-wearable-iot, folder docs).
+</footer>
+</div>
+
+<script>
+var KEY = [
+  {tag:"Masalah", claim:"Hampir separuh mahasiswa Indonesia dalam studi ini (<span class='num'>48,1%</span> dari 532) mengalami gejala kecemasan. Itu alasan ASHA dibuat.", ref:1},
+  {tag:"Sensing", claim:"Stres ditandai penurunan RMSSD dan kenaikan detak jantung. Ini dasar aturan HIGH_STRESS di firmware.", ref:8},
+  {tag:"Sensing", claim:"RMSSD tetap valid pada rekaman <span class='num'>30 detik</span>, sehingga kalibrasi awal pengguna cukup setengah menit.", ref:10},
+  {tag:"Sensing", claim:"Sensor gerak membantu membedakan olahraga dari stres sungguhan. Karena itu ASHA menahan deteksi saat tangan bergerak.", ref:17},
+  {tag:"Intervensi", claim:"Menghembuskan napas lebih lama daripada menarik napas menaikkan HRV dan rasa rileks. Itu alasan pola 4 detik tarik, 6 detik hembus.", ref:26},
+  {tag:"Intervensi", claim:"Denyut getar lambat di pergelangan menurunkan kecemasan saat antisipasi pidato di depan umum.", ref:29},
+  {tag:"Personalisasi", claim:"Menggabungkan sensor PPG murah dengan umpan balik pengguna membuat deteksi stres lebih personal. Ini sejalan dengan tombol adaptif ASHA.", ref:42},
+  {tag:"Arsitektur", claim:"MQTT lebih cepat daripada HTTP untuk telemetri fisiologis real-time, jadi ASHA mengirim data lewat MQTT.", ref:50}
+];
+
+var R = [
+["A. S. Ramadianto et al.","2022","Symptoms of depression and anxiety in Indonesian medical students: association with coping strategy and resilience","BMC Psychiatry 22(1):92","10.1186/s12888-022-03745-1"],
+["S. Nurhidayah and D. J. E. Sari","2025","Hubungan Tingkat Stress dengan Kualitas Tidur pada Mahasiswa Tingkat Akhir","Jurnal Kesehatan Tambusai 6(4):15803-15812",""],
+["U. Fauziah et al.","2026","Hubungan Tingkat Stres Akademik dengan Kualitas Tidur Mahasiswa","Jurnal Kesehatan Tambusai 7(2):6940-6948","10.31004/jkt.v7i2.56654"],
+["G. X. D. Tan et al.","2023","Prevalence of anxiety in college and university students: An umbrella review","J. Affective Disorders Reports 14:100658","10.1016/j.jadr.2023.100658"],
+["C. Hazell et al.","2023","A systematic review and meta-analysis of studies exploring prevalence of non-specific anxiety in undergraduate university students","BMC Psychiatry 23","10.1186/s12888-023-04645-8"],
+["Task Force of the ESC and NASPE","1996","Heart Rate Variability: Standards of Measurement, Physiological Interpretation, and Clinical Use","Circulation 93(5):1043-1065","10.1161/01.CIR.93.5.1043"],
+["F. Shaffer and J. P. Ginsberg","2017","An Overview of Heart Rate Variability Metrics and Norms","Frontiers in Public Health 5:258","10.3389/fpubh.2017.00258"],
+["H.-G. Kim et al.","2018","Stress and Heart Rate Variability: A Meta-Analysis and Review of the Literature","Psychiatry Investigation 15(3):235-245","10.30773/pi.2017.08.17"],
+["S. Laborde, E. Mosley, and J. F. Thayer","2017","Heart Rate Variability and Cardiac Vagal Tone in Psychophysiological Research","Frontiers in Psychology 8:213","10.3389/fpsyg.2017.00213"],
+["M. L. Munoz et al.","2015","Validity of (Ultra-)Short Recordings for Heart Rate Variability Measurements","PLOS ONE 10(9):e0138921","10.1371/journal.pone.0138921"],
+["A. Schafer and J. Vagedes","2013","How accurate is pulse rate variability as an estimate of heart rate variability?","Int. J. Cardiology 166(1):15-29","10.1016/j.ijcard.2012.03.119"],
+["N. Pinheiro et al.","2016","Can PPG be used for HRV analysis?","Proc. IEEE EMBC, pp. 2945-2949","10.1109/EMBC.2016.7591347"],
+["K. Georgiou et al.","2018","Can Wearable Devices Accurately Measure Heart Rate Variability? A Systematic Review","Folia Medica 60(1):7-20","10.2478/folmed-2018-0012"],
+["E. Mejia-Mejia et al.","2020","Pulse rate variability in cardiovascular health: a review on its applications and relationship with heart rate variability","Physiological Measurement 41(7):07TR01","10.1088/1361-6579/ab998c"],
+["Y. Maeda, M. Sekine, and T. Tamura","2011","Relationship Between Measurement Site and Motion Artifacts in Wearable Reflected Photoplethysmography","J. Medical Systems 35(5):969-976","10.1007/s10916-010-9505-0"],
+["Y. Maeda, M. Sekine, and T. Tamura","2011","The Advantages of Wearable Green Reflected Photoplethysmography","J. Medical Systems 35(5):829-834","10.1007/s10916-010-9506-z"],
+["M. Sevil et al.","2020","Detection and Characterization of Physical Activity and Psychological Stress from Wristband Data","Signals 1(2):188-208","10.3390/signals1020011"],
+["K. Hovsepian et al.","2015","cStress: Towards a Gold Standard for Continuous Stress Assessment in the Mobile Environment","Proc. ACM UbiComp, pp. 493-504","10.1145/2750858.2807526"],
+["Z. Zhang, Z. Pi, and B. Liu","2015","TROIKA: A General Framework for Heart Rate Monitoring Using Wrist-Type Photoplethysmographic Signals During Intensive Physical Exercise","IEEE Trans. Biomed. Eng. 62(2):522-531","10.1109/TBME.2014.2359372"],
+["P. M. Lehrer and R. Gevirtz","2014","Heart rate variability biofeedback: how and why does it work?","Frontiers in Psychology 5:756","10.3389/fpsyg.2014.00756"],
+["P. Lehrer et al.","2020","Heart Rate Variability Biofeedback Improves Emotional and Physical Health and Performance: A Systematic Review and Meta Analysis","Appl. Psychophysiol. Biofeedback 45:109-129","10.1007/s10484-020-09466-z"],
+["A. Zaccaro et al.","2018","How Breath-Control Can Change Your Life: A Systematic Review on Psycho-Physiological Correlates of Slow Breathing","Frontiers in Human Neuroscience 12:353","10.3389/fnhum.2018.00353"],
+["S. Laborde et al.","2022","Effects of voluntary slow breathing on heart rate and heart rate variability: A systematic review and a meta-analysis","Neurosci. Biobehav. Rev. 138:104711","10.1016/j.neubiorev.2022.104711"],
+["G. W. Fincham et al.","2023","Effect of breathwork on stress and mental health: A meta-analysis of randomised-controlled trials","Scientific Reports 13:432","10.1038/s41598-022-27247-y"],
+["M. Y. Balban et al.","2023","Brief structured respiration practices enhance mood and reduce physiological arousal","Cell Reports Medicine 4(1):100895","10.1016/j.xcrm.2022.100895"],
+["I. Van Diest et al.","2014","Inhalation/Exhalation ratio modulates the effect of slow breathing on heart rate variability and relaxation","Appl. Psychophysiol. Biofeedback 39:171-180","10.1007/s10484-014-9253-x"],
+["D. Bae et al.","2021","Increased exhalation to inhalation ratio during breathing enhances high-frequency heart rate variability in healthy adults","Psychophysiology 58(11):e13905","10.1111/psyp.13905"],
+["P. Miri et al.","2020","Evaluating a Personalizable, Inconspicuous Vibrotactile (PIV) Breathing Pacer for In-the-Moment Affect Regulation","Proc. ACM CHI '20","10.1145/3313831.3376757"],
+["R. T. Azevedo et al.","2017","The calming effect of a new wearable device during the anticipation of public speech","Scientific Reports 7:2285","10.1038/s41598-017-02274-2"],
+["P. E. Paredes et al.","2018","Just Breathe: In-Car Interventions for Guided Slow Breathing","Proc. ACM IMWUT 2(1):28","10.1145/3191760"],
+["J. Costa et al.","2016","EmotionCheck: Leveraging Bodily Signals and False Feedback to Regulate our Emotions","Proc. ACM UbiComp '16, pp. 758-769","10.1145/2971648.2971752"],
+["K. Y. Choi and H. Ishii","2020","ambienBeat: Wrist-worn Mobile Tactile Biofeedback for Heart Rate Rhythmic Regulation","Proc. ACM TEI '20","10.1145/3374920.3374938"],
+["B. Yu et al.","2018","Biofeedback for Everyday Stress Management: A Systematic Review","Frontiers in ICT 5:23","10.3389/fict.2018.00023"],
+["P. Schmidt et al.","2018","Introducing WESAD, a Multimodal Dataset for Wearable Stress and Affect Detection","Proc. ACM ICMI, pp. 400-408","10.1145/3242969.3242985"],
+["Y. S. Can, B. Arnrich, and C. Ersoy","2019","Stress detection in daily life scenarios using smart phones and wearable sensors: A survey","J. Biomedical Informatics 92:103139","10.1016/j.jbi.2019.103139"],
+["E. Smets et al.","2018","Large-scale wearable data reveal digital phenotypes for daily-life stress detection","npj Digital Medicine 1:67","10.1038/s41746-018-0074-9"],
+["V. Mishra et al.","2020","Continuous Detection of Physiological Stress with Commodity Hardware","ACM Trans. Comput. Healthcare 1(2)","10.1145/3361562"],
+["V. Mishra et al.","2020","Evaluating the Reproducibility of Physiological Stress Detection Models","Proc. ACM IMWUT 4(4)","10.1145/3432220"],
+["G. Vos et al.","2023","Generalizable machine learning for stress monitoring from wearable devices: A systematic literature review","Int. J. Medical Informatics 173:105026","10.1016/j.ijmedinf.2023.105026"],
+["I. Nahum-Shani et al.","2018","Just-in-Time Adaptive Interventions (JITAIs) in Mobile Health: Key Components and Design Principles for Ongoing Health Behavior Support","Annals of Behavioral Medicine 52(6):446-462","10.1007/s12160-016-9830-8"],
+["S. L. Battalio et al.","2021","Sense2Stop: A micro-randomized trial using wearable sensors to optimize a just-in-time-adaptive stress management intervention for smoking relapse prevention","Contemporary Clinical Trials 109:106534","10.1016/j.cct.2021.106534"],
+["A. Tazarv et al.","2021","Personalized Stress Monitoring using Wearable Sensors in Everyday Settings","Proc. IEEE EMBC","10.1109/EMBC46164.2021.9630224"],
+["A. Tazarv et al.","2023","Active Reinforcement Learning for Personalized Stress Monitoring in Everyday Settings","Proc. ACM","10.1145/3580252.3586979"],
+["M. van Dooren, J. J. G. de Vries, and J. H. Janssen","2012","Emotional sweating across the body: Comparing 16 different skin conductance measurement locations","Physiology & Behavior 106(2):298-304","10.1016/j.physbeh.2012.01.020"],
+["H. F. Posada-Quintero and K. H. Chon","2020","Innovations in Electrodermal Activity Data Collection and Signal Processing","Sensors 20(2):479","10.3390/s20020479"],
+["Y. Segono et al.","2026","IoT-Based Stress Monitoring Using CNN for HRV-GSR Analysis","Sinkron 10(1)","10.33395/sinkron.v10i1.15671"],
+["N. Zholdas et al.","2024","Development of a wearable monitor to identify stress levels using internet of things","IJEECS 33(3):1486-1499","10.11591/ijeecs.v33.i3.pp1486-1499"],
+["Y.-C. Tsao et al.","2022","An IoT-Based Smart System with an MQTT Broker for Individual Patient Vital Sign Monitoring in Potential Emergency or Prehospital Applications","Emergency Medicine International 2022:7245650","10.1155/2022/7245650"],
+["C. Pintavirooj, T. Keatsamarn, and T. Treebupachatsakul","2021","Multi-Parameter Vital Sign Telemedicine System Using Web Socket for COVID-19 Pandemics","Healthcare 9(3):285","10.3390/healthcare9030285"],
+["E. Simanjuntak and N. Surantha","2022","Multiple time series database on microservice architecture for IoT-based sleep monitoring system","Journal of Big Data 9:108","10.1186/s40537-022-00658-4"],
+["H. J. Jara Ochoa et al.","2023","Comparative Analysis of Power Consumption between MQTT and HTTP Protocols in an IoT Platform for Remote Real-Time Monitoring","Sensors 23(10):4896","10.3390/s23104896"],
+["M. Wu et al.","2015","Modeling perceived stress via HRV and accelerometer sensor streams","Proc. IEEE EMBC","10.1109/EMBC.2015.7318686"]
+];
+
+function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function short(r){ return r[0].replace(/,? and .*$/, " et al.").replace(/ et al\. et al\./, " et al.") + " (" + r[1] + ")"; }
+
+var key = document.getElementById("key");
+KEY.forEach(function(k){
+  var r = R[k.ref - 1];
+  var li = document.createElement("li");
+  var link = r[4] ? ' · <a href="https://doi.org/' + r[4] + '" target="_blank" rel="noopener">DOI</a>' : "";
+  li.innerHTML = '<span class="tag">' + k.tag + '</span><p class="claim">' + k.claim + '</p><p class="cite">' +
+    esc(short(r)) + ' · ' + esc(r[3].split(/[ ]\d/)[0]) + link + ' · <a href="#ref-' + k.ref + '">[' + k.ref + ']</a></p>';
+  key.appendChild(li);
+});
+
+var list = document.getElementById("refs");
+var items = R.map(function(r, i){
+  var li = document.createElement("li");
+  li.id = "ref-" + (i + 1);
+  var doi = r[4] ? '<a class="doi" href="https://doi.org/' + r[4] + '" target="_blank" rel="noopener">doi.org/' + esc(r[4]) + '</a>' : "";
+  li.innerHTML = '<span class="n">[' + (i + 1) + ']</span><div class="t">' + esc(r[0]) + ', "' + esc(r[2]) + '," <em>' + esc(r[3]) + '</em>, ' + r[1] + '.<br>' + doi + '</div>';
+  li._text = (r[0] + " " + r[1] + " " + r[2] + " " + r[3]).toLowerCase();
+  list.appendChild(li);
+  return li;
+});
+var empty = document.createElement("p"); empty.className = "empty"; empty.hidden = true; empty.textContent = "Tidak ada referensi yang cocok."; list.after(empty);
+var count = document.getElementById("count");
+function filter(){
+  var q = document.getElementById("q").value.trim().toLowerCase(), n = 0;
+  items.forEach(function(li){ var show = !q || li._text.indexOf(q) > -1; li.hidden = !show; if (show) n++; });
+  count.textContent = q ? n + " dari 52 referensi cocok" : "52 referensi";
+  empty.hidden = n > 0;
+}
+document.getElementById("q").addEventListener("input", filter);
+filter();
+</script>
+</body>
+
+</html>
