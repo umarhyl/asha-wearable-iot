@@ -58,7 +58,7 @@ ASHA dirancang sebagai solusi *wearable* IoT tertutup (*closed-loop* / JITAI; Na
 
 Untuk memangkas beban *setup* infrastruktur (tanpa server *backend* terpisah, tanpa Docker, dan tanpa PostgreSQL rumit), sistem mengadopsi arsitektur IoT ramping 3 lapis:
 
-1. **Device / Edge Layer (`firmware/` — ESP32-C3 Mini OLED):** Sampling sinyal optik `MAX30102` (`400 Hz` internal / `4x` hardware avg = **100 Hz FIFO efektif**, pulsa 411 µs 18-bit) dengan AGC arus LED IR otomatis, *band-pass* digital (~0,3-3 Hz), deteksi detak lembah-ke-puncak dengan konfirmasi, titik waktu detak pada tanjakan tercuram untuk akurasi IBI/`RMSSD`, penolakan IBI >25% dari rata-rata 5 IBI terakhir, serta gerbang kualitas sinyal (autokorelasi 8 detik ≥ 0,6 + kecocokan BPM) agar noise tidak pernah dibaca sebagai stres, pembacaan akselerasi `MPU6050` 50 Hz untuk *motion gating*, evaluasi *adaptive threshold* lokal (NVS), kontrol PWM motor getar & OLED 0.42" (20 FPS), serta komunikasi MQTT TCP.
+1. **Device / Edge Layer (`firmware/` — ESP32-C3 Mini OLED):** Sampling sinyal optik `MAX30102` (`400 Hz` internal / `4x` hardware avg = **100 Hz FIFO efektif**, pulsa 411 µs 18-bit) dengan arus LED IR tetap (`0x50`), filter DC (IIR) + rata-rata 4 sampel, deteksi puncak dengan interpolasi parabolik sub-sampel untuk akurasi IBI/`RMSSD`, penolakan IBI >25% dari IBI sebelumnya, dan gerbang sederhana (ambang IR jari 30000 + timeout detak 3,5 detik), pembacaan akselerasi `MPU6050` 50 Hz untuk *motion gating*, evaluasi *adaptive threshold* lokal (NVS), kontrol PWM motor getar & OLED 0.42" (20 FPS), serta komunikasi MQTT TCP.
 2. **Broker Layer (Public MQTT Broker — EMQX):** Menjembatani komunikasi dua arah berlatensi rendah antara ESP32-C3 (MQTT TCP port `1883`) dan browser Web Dashboard (MQTT over Secure WebSocket / WSS `wss://broker.emqx.io:8084/mqtt`; MQTT jauh lebih ringan dan cepat dibanding HTTP untuk telemetri 1 Hz, Simanjuntak & Surantha, 2022; Jara Ochoa et al., 2023).
 3. **Full-Stack Web Layer (`web/` — Next.js + Tailwind CSS):**
    - **Client Side:** Koneksi langsung ke broker MQTT via WebSocket (`mqtt.js`) untuk grafik *real-time* BPM/HRV dan pengiriman perintah remote ke gelang.
@@ -111,7 +111,6 @@ Gunakan prefix unik tim (misal `asha-its/{device_id}/...`) agar tidak bentrok de
   "recovery_delta_rmssd": 15.7
 }
 ```
-- **Topic Debug PPG (ESP32 -> alat analisis, opsional):** `asha-its/{device_id}/ppgdebug` *(publish tiap 1 detik bila `PPG_DEBUG_STREAM = true` di `firmware/include/config.h`)*: 100 sampel IR mentah, arus LED (`amp`), jumlah detak terdeteksi/diterima/ditolak, skor kualitas (`sqi`), dan BPM autokorelasi (`acbpm`). Dipakai untuk mendiagnosis kualitas sinyal pada alat asli; matikan setelah sinyal beres.
 
 - **Topic Command (Dashboard -> ESP32):** `asha-its/{device_id}/command`
 ```json
@@ -242,5 +241,4 @@ Seluruh komponen **wajib dibeli di toko lokal Surabaya (EasyWare Electronics, Di
 ## 11. Catatan Pengembangan & Pengujian di Alat Asli
 
 - **Tanpa mock/simulasi:** mode `MOCK_SENSORS`, simulasi Wokwi, dan *mock publisher* sudah dihapus. Semua pengujian memakai gelang asli (environment PlatformIO `esp32c3`) yang mengirim telemetri ke broker MQTT.
-- **Diagnosis sinyal PPG lewat MQTT:** aktifkan `PPG_DEBUG_STREAM` di `firmware/include/config.h`, lalu rekam topic `asha-its/{device_id}/ppgdebug`. Sampel IR mentah ini bisa diputar ulang ke `SensorManager::processIrSample()` yang dikompilasi di laptop (dengan *stub* `Arduino.h`/`MAX30105.h`) untuk menguji perubahan algoritme tanpa upload berulang.
 - **Validasi algoritme PPG:** diuji dengan rekaman asli (pergelangan & jari) dan sinyal tiruan berbentuk nadi realistis (tenang 72 BPM, stres 95 BPM/RMSSD 15, santai 60 BPM, 110 BPM, sinyal sangat lemah). Galat BPM ≤ 1,6 dan galat RMSSD 3,5-17 ms pada sinyal yang lolos gerbang kualitas; rekaman pergelangan berkualitas buruk ditolak 100%.

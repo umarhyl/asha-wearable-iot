@@ -59,6 +59,10 @@ constexpr float MOTION_GATING_THRESHOLD_G     = 0.25f;
 constexpr uint32_t PPG_FINGER_IR_THRESHOLD    = 30000;
 constexpr float PPG_FIFO_PERIOD_MS            = 10.0f;  // 400 Hz internal / 4x avg = 100 Hz FIFO efektif
 constexpr float IBI_ARTIFACT_DIFF_RATIO       = 0.25f;  // Tolak lonjakan IBI >25% (filter artefak/ektopik)
+constexpr float PPG_PEAK_THRESHOLD_RATIO      = 0.55f;  // Puncak harus >=55% envelope (anti dicrotic/noise)
+constexpr uint32_t PPG_MIN_PEAK_DISTANCE_MS   = 540;    // Jarak minimum antar puncak (anti double-count)
+constexpr bool PPG_DEBUG_SERIAL              = true;   // Cetak raw IR/AC/envelope/peak/IBI tiap 500 ms
+constexpr bool PPG_RAW_DUMP                  = true;   // Dump 500 sampel pertama (5 detik) untuk analisis bentuk sinyal
 
 // Konfigurasi LEDC PWM motor getar
 constexpr int HAPTIC_PWM_CHANNEL              = 0;

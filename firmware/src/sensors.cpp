@@ -1,10 +1,24 @@
 #include "sensors.h"
 #include <Wire.h>
+#include <algorithm>
 #include <math.h>
 #include "config.h"
 
 #include <MAX30105.h>
 static MAX30105 particleSensor;
+
+// Counter debug (kumulatif sejak boot) supaya kelihatan apakah puncak/IBI
+// benar-benar terdeteksi atau malah terus ditolak.
+static uint32_t dbgPeakCount_ = 0;
+static uint32_t dbgPeakTooSoon_ = 0;
+static uint32_t dbgIbiAccepted_ = 0;
+static uint32_t dbgIbiRejected_ = 0;
+static uint32_t dbgNoSkinSamples_ = 0;
+static uint32_t dbgLastRawIr_ = 0;
+static float dbgLastAc_ = 0.0f;
+static float dbgLastSmoothAc_ = 0.0f;
+static float dbgLastThreshold_ = 0.0f;
+static float dbgLastIbiMs_ = 0.0f;
 
 void SensorManager::begin() {
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
@@ -69,13 +83,21 @@ void SensorManager::updateMpu6050() {
 }
 
 void SensorManager::recordIbi(float ibiMs) {
-  if (ibiCount_ >= 3) {
-    uint8_t prevIdx = (ibiHead_ + IBI_BUF_SIZE - 1) % IBI_BUF_SIZE;
-    float prevIbi = ibiBuf_[prevIdx];
-    if (fabsf(ibiMs - prevIbi) > prevIbi * IBI_ARTIFACT_DIFF_RATIO) {
+  if (ibiCount_ >= 4) {
+    // Bandingkan dengan median buffer, bukan IBI sebelumnya. Satu detak palsu
+    // tidak boleh menggeser acuan untuk detak-detak berikutnya.
+    float sorted[IBI_BUF_SIZE];
+    for (uint8_t i = 0; i < ibiCount_; i++) sorted[i] = ibiBuf_[i];
+    std::sort(sorted, sorted + ibiCount_);
+    float median = (ibiCount_ & 1)
+                       ? sorted[ibiCount_ / 2]
+                       : 0.5f * (sorted[ibiCount_ / 2 - 1] + sorted[ibiCount_ / 2]);
+
+    if (fabsf(ibiMs - median) > median * IBI_ARTIFACT_DIFF_RATIO) {
       ibiRejectStreak_++;
+      dbgIbiRejected_++;
       if (ibiRejectStreak_ < 3) {
-        return;  // Tolak artefak/ektopik tunggal (>25% dari IBI sebelumnya)
+        return;  // Tolak artefak/ektopik tunggal (>25% dari median)
       }
       // Jika 3 detak berturut-turut bergeser, terima sebagai perubahan ritme nyata
       ibiCount_ = 0;
@@ -83,6 +105,8 @@ void SensorManager::recordIbi(float ibiMs) {
     }
   }
   ibiRejectStreak_ = 0;
+  dbgIbiAccepted_++;
+  dbgLastIbiMs_ = ibiMs;
   ibiBuf_[ibiHead_] = ibiMs;
   ibiHead_ = (ibiHead_ + 1) % IBI_BUF_SIZE;
   if (ibiCount_ < IBI_BUF_SIZE) ibiCount_++;
@@ -122,8 +146,10 @@ void SensorManager::updateMax30102(uint32_t nowMs) {
     uint32_t ir = particleSensor.getFIFOIR();
     particleSensor.nextSample();
     sampleIndex_++;
+    dbgLastRawIr_ = ir;
 
     if (ir < PPG_FINGER_IR_THRESHOLD) {
+      dbgNoSkinSamples_++;
       reading_.ppgValid = false;
       reading_.fingerDetected = false;
       dcFilter_ = static_cast<float>(ir);
@@ -141,12 +167,22 @@ void SensorManager::updateMax30102(uint32_t nowMs) {
     float ac = dcFilter_ - static_cast<float>(ir);
 
     maBuf_[maIdx_] = ac;
-    maIdx_ = (maIdx_ + 1) & 0x03;
-    float smoothAc = 0.25f * (maBuf_[0] + maBuf_[1] + maBuf_[2] + maBuf_[3]);
+    maIdx_ = (maIdx_ + 1) % MA_SIZE;
+    float smoothAc = 0.0f;
+    for (uint8_t i = 0; i < MA_SIZE; i++) smoothAc += maBuf_[i];
+    smoothAc /= static_cast<float>(MA_SIZE);
+    dbgLastAc_ = ac;
+    dbgLastSmoothAc_ = smoothAc;
+
+    if (PPG_RAW_DUMP && sampleIndex_ <= 500) {
+      Serial.printf("RAW,%lu,%lu,%d\n", static_cast<unsigned long>(sampleIndex_),
+                    static_cast<unsigned long>(ir), static_cast<int>(smoothAc));
+    }
 
     if (smoothAc > envelope_) envelope_ = smoothAc;
     else envelope_ *= 0.992f;
-    float threshold = max(8.0f, envelope_ * 0.40f);
+    float threshold = max(8.0f, envelope_ * PPG_PEAK_THRESHOLD_RATIO);
+    dbgLastThreshold_ = threshold;
 
     // Deteksi puncak lokal + interpolasi parabolik sub-sampel (Mejia-Mejia et al., 2020)
     if (prevAc_ > prevPrevAc_ && prevAc_ >= smoothAc && prevAc_ > threshold) {
@@ -158,22 +194,32 @@ void SensorManager::updateMax30102(uint32_t nowMs) {
           (static_cast<double>(sampleIndex_ - 1) + static_cast<double>(frac)) *
           static_cast<double>(PPG_FIFO_PERIOD_MS);
 
-      if (lastBeatSampleMs_ > 0.0) {
-        double ibi = peakSampleMs - lastBeatSampleMs_;
-        if (ibi >= 330.0 && ibi <= 1500.0) {
-          recordIbi(static_cast<float>(ibi));
-          lastBeatSampleMs_ = peakSampleMs;
-          lastBeatMs_ = nowMs;
-          reading_.lastBeatMs = nowMs;
-        } else if (ibi > 1500.0) {
+      // Tolak puncak kedua (dicrotic notch / noise) yang datang terlalu dekat.
+      const bool tooSoon =
+          lastBeatSampleMs_ > 0.0 &&
+          (peakSampleMs - lastBeatSampleMs_) < static_cast<double>(PPG_MIN_PEAK_DISTANCE_MS);
+
+      if (tooSoon) {
+        dbgPeakTooSoon_++;
+      } else {
+        dbgPeakCount_++;
+        if (lastBeatSampleMs_ > 0.0) {
+          double ibi = peakSampleMs - lastBeatSampleMs_;
+          if (ibi >= 330.0 && ibi <= 1500.0) {
+            recordIbi(static_cast<float>(ibi));
+            lastBeatSampleMs_ = peakSampleMs;
+            lastBeatMs_ = nowMs;
+            reading_.lastBeatMs = nowMs;
+          } else if (ibi > 1500.0) {
+            lastBeatSampleMs_ = peakSampleMs;
+            lastBeatMs_ = nowMs;
+            reading_.lastBeatMs = nowMs;
+          }
+        } else {
           lastBeatSampleMs_ = peakSampleMs;
           lastBeatMs_ = nowMs;
           reading_.lastBeatMs = nowMs;
         }
-      } else {
-        lastBeatSampleMs_ = peakSampleMs;
-        lastBeatMs_ = nowMs;
-        reading_.lastBeatMs = nowMs;
       }
     }
 
@@ -185,11 +231,24 @@ void SensorManager::updateMax30102(uint32_t nowMs) {
     reading_.ppgValid = false;
   }
 
-  static uint32_t lastLogMs = 0;
-  if (nowMs - lastLogMs >= 1000) {
-    lastLogMs = nowMs;
-    Serial.printf("[PPG] ir=%.0f env=%.1f ibiCnt=%u valid=%d bpm=%.1f\n",
-                  dcFilter_, envelope_, ibiCount_, reading_.ppgValid ? 1 : 0, reading_.bpm);
+  if (PPG_DEBUG_SERIAL) {
+    static uint32_t lastDebugMs = 0;
+    if (nowMs - lastDebugMs >= 500) {
+      lastDebugMs = nowMs;
+      Serial.printf(
+          "[PPG-DBG] raw=%lu dc=%.0f ac=%.1f sm=%.1f env=%.1f thr=%.1f "
+          "peaks=%lu early=%lu ok=%lu rej=%lu lastIbi=%.0f noskin=%lu "
+          "cnt=%u valid=%d bpm=%.1f rmssd=%.1f accel=%.2f\n",
+          static_cast<unsigned long>(dbgLastRawIr_), dcFilter_, dbgLastAc_,
+          dbgLastSmoothAc_, envelope_, dbgLastThreshold_,
+          static_cast<unsigned long>(dbgPeakCount_),
+          static_cast<unsigned long>(dbgPeakTooSoon_),
+          static_cast<unsigned long>(dbgIbiAccepted_),
+          static_cast<unsigned long>(dbgIbiRejected_), dbgLastIbiMs_,
+          static_cast<unsigned long>(dbgNoSkinSamples_), ibiCount_,
+          reading_.ppgValid ? 1 : 0, reading_.bpm, reading_.rmssd,
+          reading_.accelMag);
+    }
   }
 }
 

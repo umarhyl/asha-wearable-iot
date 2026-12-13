@@ -30,7 +30,8 @@ class SensorManager {
   double lastBeatSampleMs_ = 0.0;
 
   float dcFilter_ = 0.0f;
-  float maBuf_[4] = {0.0f};
+  static constexpr uint8_t MA_SIZE = 7;
+  float maBuf_[MA_SIZE] = {0.0f};
   uint8_t maIdx_ = 0;
   float prevAc_ = 0.0f;
   float prevPrevAc_ = 0.0f;
