@@ -107,8 +107,7 @@ Casing kotak versi M, cetak FDM PETG/PLA+, tutup geser tanpa baut. Dimensi luar 
 </p>
 
 <p align="center">
-  <img src="hardware/enclosure/images/asha_case_body_top.png" width="420" alt="Casing ASHA tampak atas">
-  <img src="hardware/enclosure/images/asha_component_layout.png" width="420" alt="Tata letak komponen di dalam casing">
+  <img src="hardware/enclosure/images/asha_component_layout.png" width="520" alt="Tata letak komponen di dalam casing">
 </p>
 
 File siap cetak (`.3mf`/`.stl`) dan file CAD mentah (`.step`) ada di `hardware/enclosure/`. Detail ukuran dan setting slicer FDM ada di `hardware/enclosure/PRINT_SETTINGS.md`.
