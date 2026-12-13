@@ -28,8 +28,13 @@ void SensorManager::begin() {
 }
 
 void SensorManager::initMax30102() {
-  if (!particleSensor.begin(Wire, I2C_SPEED_FAST, I2C_ADDR_MAX30102)) {
-    Serial.println("[SENS] MAX30102 tidak terdeteksi di 0x57!");
+  bool ok = false;
+  for (uint8_t attempt = 0; attempt < 3 && !ok; attempt++) {
+    ok = particleSensor.begin(Wire, I2C_SPEED_FAST, I2C_ADDR_MAX30102);
+    if (!ok) delay(100);
+  }
+  if (!ok) {
+    Serial.println("[SENS] MAX30102 tidak terdeteksi di 0x57 setelah 3 percobaan!");
     reading_.maxOk = false;
     return;
   }
