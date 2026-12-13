@@ -103,6 +103,10 @@ Skema wiring lengkap (penempatan komponen, skema, dan checklist pasang) ada di `
 Casing kotak versi M, cetak FDM PETG/PLA+, tutup geser tanpa baut. Dimensi luar `52,5 mm x 48,2 mm x 20,7 mm` dengan rongga dalam `48,5 mm x 44,2 mm`.
 
 <p align="center">
+  <img src="docs/images/asha_case_turntable.gif" width="640" alt="Casing ASHA berputar 360 derajat">
+</p>
+
+<p align="center">
   <img src="hardware/enclosure/images/asha_case_body_top.png" width="420" alt="Casing ASHA tampak atas">
   <img src="hardware/enclosure/images/asha_component_layout.png" width="420" alt="Tata letak komponen di dalam casing">
 </p>
